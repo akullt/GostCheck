@@ -40,23 +40,27 @@ internal sealed class ProxyTab : UserControl
             Checked = false,
         };
 
+        // Каждое поле — отдельная панель фиксированной высоты. Это исключает
+        // автоматическое растягивание строки таблицы из-за preferred size метки
+        // и гарантирует выравнивание подписи и поля ввода на всех DPI.
         var form = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
+            ColumnCount = 1,
             RowCount = 4,
             BackColor = Color.Transparent,
             Padding = new Padding(24, 8, 0, 0),
+            AutoScroll = false,
         };
-        form.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 260));
         form.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         for (int i = 0; i < 4; i++)
             form.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
 
-        _host = CreateField("Адрес прокси-сервера (IP или домен)", "Например: 10.10.1.25 или proxy.company.local", false, form, 0);
-        _port = CreateField("Порт", "8080", false, form, 1);
-        _user = CreateField("Логин прокси (если требуется)", "DOMAIN\\user", false, form, 2);
-        _password = CreateField("Пароль прокси (если требуется)", "••••••••", true, form, 3);
+        _host = AddField(form, 0, "Адрес прокси-сервера (IP или домен)",
+            "Например: 10.10.1.25 или proxy.company.local", false);
+        _port = AddField(form, 1, "Порт", "8080", false);
+        _user = AddField(form, 2, "Логин прокси (если требуется)", "DOMAIN\\user", false);
+        _password = AddField(form, 3, "Пароль прокси (если требуется)", "••••••••", true);
         _port.Text = "8080";
 
         var note = new Panel
@@ -132,32 +136,55 @@ internal sealed class ProxyTab : UserControl
         _password.Enabled = enabled;
     }
 
-    private static TextBox CreateField(string label, string placeholder, bool password,
-        TableLayoutPanel parent, int row)
+    /// <summary>
+    /// Добавляет строку с подписью и полем ввода фиксированной высоты.
+    /// </summary>
+    private static TextBox AddField(TableLayoutPanel parent, int row, string labelText,
+        string placeholder, bool password)
     {
-        parent.Controls.Add(new Label
+        var rowPanel = new Panel
         {
-            Text = label,
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent,
+            AutoScroll = false,
+        };
+
+        var label = new Label
+        {
+            Location = new Point(0, 11),
+            Size = new Size(260, 23),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left,
+            Text = labelText,
             Font = Theme.Small,
             ForeColor = Theme.TextMain,
             AutoSize = false,
-            Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
-        }, 0, row);
+            UseCompatibleTextRendering = true,
+        };
 
         var box = new TextBox
         {
-            Dock = DockStyle.Fill,
+            Location = new Point(270, 11),
+            Size = new Size(420, 23),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left,
             Font = Theme.Body,
             Text = string.Empty,
             PasswordChar = password ? '•' : '\0',
             UseSystemPasswordChar = false,
         };
+
+        // Ширина поля подстраивается под текущую ширину окна без выхода за его границы.
+        rowPanel.SizeChanged += (_, _) =>
+            box.Width = Math.Max(80, rowPanel.ClientSize.Width - 274);
+
         // Placeholder реализуем через подсказку: пустое поле остаётся пустым,
         // чтобы конфиденциальные данные не попадали в текст контрола.
         var tip = new ToolTip();
         tip.SetToolTip(box, placeholder);
-        parent.Controls.Add(box, 1, row);
+
+        rowPanel.Controls.Add(label);
+        rowPanel.Controls.Add(box);
+        parent.Controls.Add(rowPanel, 0, row);
         return box;
     }
 }
