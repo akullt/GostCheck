@@ -17,7 +17,7 @@ internal sealed class ConsentForm : ChromeForm
         MaximizeBox = false;
         MinimizeBox = false;
 
-        AddTitleButton("✕", "Отмена").Click += (_, _) => Decline();
+        SetCloseButtonToolTip("Отмена");
 
         Content.BackColor = Theme.CardBackground;
         Content.Padding = new Padding(16, 14, 16, 10);
@@ -149,11 +149,5 @@ internal sealed class ConsentForm : ChromeForm
         box.Select(start, text.Length);
         box.SelectionFont = Theme.BodyBold;
         box.SelectionLength = 0;
-    }
-
-    private void Decline()
-    {
-        DialogResult = DialogResult.Cancel;
-        Close();
     }
 }
