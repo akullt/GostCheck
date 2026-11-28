@@ -1,8 +1,10 @@
+using GostCheck.App.Forms;
+
 namespace GostCheck.App;
 
 /// <summary>
-/// Точка входа GUI-версии утилиты «Тест шифрованного канала TLS ГОСТ».
-/// Стартовое окно согласия и главное окно добавляются на следующих этапах.
+/// Точка входа GUI-версии утилиты «Тест шифрованного канала TLS ГОСТ»:
+/// стартовое окно согласия, затем главное окно с результатами диагностики.
 /// </summary>
 internal static class Program
 {
@@ -10,14 +12,17 @@ internal static class Program
     private static void Main()
     {
         // Инициализация WinForms: визуальные стили, DPI-режим (PerMonitorV2 задан
-        // в app.manifest), шрифт по умолчанию Segoe UI 9pt.
+        // в файле проекта), шрифт по умолчанию Segoe UI 9pt.
         ApplicationConfiguration.Initialize();
 
-        Application.Run(new Form
+        // Отказ от диагностики или закрытие окна согласия завершают программу
+        // без запуска проверок (ТЗ п. 2).
+        using (var consent = new ConsentForm())
         {
-            Text = "Тест шифрованного канала TLS ГОСТ",
-            StartPosition = FormStartPosition.CenterScreen,
-            ClientSize = new Size(880, 580),
-        });
+            if (consent.ShowDialog() != DialogResult.OK)
+                return;
+        }
+
+        Application.Run(new MainForm());
     }
 }
