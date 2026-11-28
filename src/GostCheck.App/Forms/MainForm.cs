@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using GostCheck.Diagnostics;
 
 namespace GostCheck.App.Forms;
@@ -50,6 +51,7 @@ internal sealed class MainForm : ChromeForm
 
         _testingTab = new TestingTab(_proxySettings);
         _testingTab.CloseRequested += (_, _) => Close();
+        _testingTab.PrintRequested += (_, _) => PrintReport();
         _proxyTab = new ProxyTab(_proxySettings);
         _aboutTab = new AboutTab();
 
@@ -181,6 +183,73 @@ internal sealed class MainForm : ChromeForm
         var button = _tabButtons[_activeTab];
         _activeTabMarker.SetBounds(button.Left, _tabBar.ClientSize.Height - _activeTabMarker.Height,
             button.Width, _activeTabMarker.Height);
+    }
+
+    /// <summary>
+    /// Формирует .txt-отчёт по результатам последнего прогона, предлагает сохранить
+    /// его в «Документах»/на «Рабочем столе» (или в %TEMP%) и открывает в Блокноте.
+    /// </summary>
+    private void PrintReport()
+    {
+        if (_testingTab.Results == null) return;
+
+        string content = TxtReportWriter.BuildReport(_testingTab.Checks, _testingTab.Results);
+        string? path = ChooseReportPath();
+        if (path == null) return;
+
+        try
+        {
+            File.WriteAllText(path, content, Encoding.UTF8);
+            OpenInNotepad(path);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Не удалось сохранить отчёт: " + ex.Message,
+                "Печать отчёта", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private string? ChooseReportPath()
+    {
+        string fileName = "PSB_TLS_GOST_Report_" + DateTime.Now.ToString("ddMMyyyy_HHmmss") + ".txt";
+        string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        string initialDirectory = Directory.Exists(documents)
+            ? documents
+            : Path.GetTempPath();
+
+        using var dialog = new SaveFileDialog
+        {
+            Title = "Сохранение отчёта диагностики",
+            Filter = "Текстовый файл (*.txt)|*.txt",
+            DefaultExt = ".txt",
+            AddExtension = true,
+            OverwritePrompt = true,
+            FileName = fileName,
+            InitialDirectory = initialDirectory,
+        };
+
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+            return dialog.FileName;
+
+        // Пользователь указал «Печать» — отчёт всё равно создаётся, но во временном
+        // каталоге, без записи в выбранное пользователем место.
+        return Path.Combine(Path.GetTempPath(), fileName);
+    }
+
+    private static void OpenInNotepad(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("notepad.exe")
+            {
+                UseShellExecute = true,
+                ArgumentList = { path },
+            });
+        }
+        catch (Exception)
+        {
+            // Отсутствие Блокнота не должно прерывать работу утилиты.
+        }
     }
 
     private static Panel BuildFooter()
