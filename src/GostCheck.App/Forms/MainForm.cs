@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using GostCheck.Diagnostics;
 
 namespace GostCheck.App.Forms;
 
@@ -15,10 +16,13 @@ internal sealed class MainForm : ChromeForm
     private readonly Panel _tabBar;
     private readonly Panel _activeTabMarker;
     private readonly Panel _pages;
-    private readonly Panel _testingPage;
+    private readonly TestingTab _testingTab;
     private readonly Panel _proxyPage;
     private readonly Panel _aboutPage;
     private readonly List<Button> _tabButtons = new();
+
+    /// <summary>Параметры прокси живут только в памяти процесса.</summary>
+    private readonly ProxySettings _proxySettings = new();
 
     private int _activeTab;
 
@@ -44,13 +48,14 @@ internal sealed class MainForm : ChromeForm
             Padding = new Padding(12),
         };
 
-        _testingPage = CreatePage("Тестирование — содержимое добавляется на следующем шаге");
+        _testingTab = new TestingTab(_proxySettings);
+        _testingTab.CloseRequested += (_, _) => Close();
         _proxyPage = CreatePage("Настройки прокси — содержимое добавляется на следующем шаге");
         _aboutPage = CreatePage("О программе — содержимое добавляется на следующем шаге");
 
         _pages.Controls.Add(_aboutPage);
         _pages.Controls.Add(_proxyPage);
-        _pages.Controls.Add(_testingPage);
+        _pages.Controls.Add(_testingTab);
 
         _tabBar = new Panel
         {
@@ -118,6 +123,12 @@ internal sealed class MainForm : ChromeForm
         ApplyScreenSizing();
     }
 
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        _testingTab.Cancel();
+        base.OnFormClosing(e);
+    }
+
     /// <summary>
     /// Размер окна ≈25% рабочей области монитора с сохранением пропорций
     /// прототипа (880×580) и ограничениями по минимальному/максимальному размеру.
@@ -149,7 +160,7 @@ internal sealed class MainForm : ChromeForm
     {
         _activeTab = index;
 
-        _testingPage.Visible = index == 0;
+        _testingTab.Visible = index == 0;
         _proxyPage.Visible = index == 1;
         _aboutPage.Visible = index == 2;
 

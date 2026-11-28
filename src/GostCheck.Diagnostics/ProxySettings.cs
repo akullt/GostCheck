@@ -1,0 +1,33 @@
+namespace GostCheck.Diagnostics;
+
+/// <summary>
+/// Параметры пользовательского прокси-сервера. Хранятся только в памяти
+/// процесса; по умолчанию прокси выключен и сетевые проверки работают напрямую.
+/// </summary>
+public sealed class ProxySettings
+{
+    public bool Enabled { get; set; }
+
+    public string Host { get; set; } = string.Empty;
+
+    public int Port { get; set; } = 8080;
+
+    public string User { get; set; } = string.Empty;
+
+    public string Password { get; set; } = string.Empty;
+
+    /// <summary>Прокси реально используется только при заполненных адресе и порте.</summary>
+    public bool IsConfigured => Enabled
+        && !string.IsNullOrWhiteSpace(Host)
+        && Port is > 0 and < 65536;
+
+    /// <summary>Сброс параметров (вызывается при закрытии приложения).</summary>
+    public void Clear()
+    {
+        Enabled = false;
+        Host = string.Empty;
+        Password = string.Empty;
+        User = string.Empty;
+        Port = 8080;
+    }
+}

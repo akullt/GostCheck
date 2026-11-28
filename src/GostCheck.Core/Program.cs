@@ -2,23 +2,7 @@ using GostCheck.Diagnostics;
 using GostCheck.Diagnostics.Checks;
 using System.Collections.Generic;
 
-var checks = new List<ICheck>
-{
-    new Check01_YandexBrowser(),
-    new Check02_GostBrowser(),
-    new Check03_CryptoPro(),
-    new Check04_CryptoProVersion(),
-    new Check05_RutokenPlugin(),
-    new Check06_RutokenExtension(),
-    new Check07_RutokenToken(),
-    new Check08_RootCerts(),
-    new Check09_Crl(),
-    new Check10_Port443(),
-    new Check11_Port9443(),
-    new Check12_TlsGost(),
-    new Check13_RutokenExtensionStatus(),
-    new Check14_RutokenExtensionVersion(),
-};
+var checks = CheckCatalog.CreateAll();
 
 var runner = new CheckRunner(checks,
     new Progress<(int Number, CheckResult Result)>(r =>

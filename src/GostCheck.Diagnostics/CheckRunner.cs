@@ -4,12 +4,19 @@ public sealed class CheckRunner
 {
     private readonly IReadOnlyList<ICheck> _checks;
     private readonly IProgress<(int Number, CheckResult Result)>? _progress;
+    private readonly Action<int>? _onCheckStarted;
 
+    /// <summary>
+    /// <paramref name="onCheckStarted"/> вызывается перед запуском каждой проверки
+    /// и используется GUI для жёлтого мигающего состояния диода.
+    /// </summary>
     public CheckRunner(IEnumerable<ICheck> checks,
-        IProgress<(int Number, CheckResult Result)>? progress = null)
+        IProgress<(int Number, CheckResult Result)>? progress = null,
+        Action<int>? onCheckStarted = null)
     {
         _checks = checks.OrderBy(c => c.Number).ToList();
         _progress = progress;
+        _onCheckStarted = onCheckStarted;
     }
 
     public IReadOnlyList<ICheck> Checks => _checks;
@@ -39,6 +46,7 @@ public sealed class CheckRunner
     private async Task<CheckResult> RunOneAsync(ICheck check, CancellationToken ct)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
+        _onCheckStarted?.Invoke(check.Number);
         CheckResult result;
         try
         {
