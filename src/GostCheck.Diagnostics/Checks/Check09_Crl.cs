@@ -1,16 +1,20 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace GostCheck.Diagnostics.Checks;
 
-public sealed class Check09_Crl : ICheck
+public sealed class Check09_Crl : ICheck, IProxyAware
 {
     public int Number => 9;
     public string DisplayName => "СОС / CRL";
     public bool IsNetwork => true;
+
+    /// <summary>Настройки прокси разделяются с остальными сетевыми проверками.</summary>
+    public ProxySettings? Proxy { get; set; }
 
     // Точные адреса СОС из инструкции PSB Corporate (раздел 4)
     private static readonly (string Name, string[] Urls)[] Groups =
@@ -28,12 +32,30 @@ public sealed class Check09_Crl : ICheck
         })
     };
 
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(6) };
+    // По умолчанию утилита работает без прокси — системные настройки не используются.
+    private static readonly HttpClient DirectHttp = new(new HttpClientHandler { UseProxy = false })
+    {
+        Timeout = TimeSpan.FromSeconds(6)
+    };
 
     public async Task<CheckResult> ExecuteAsync(CancellationToken ct)
     {
         var details = new Dictionary<string, string>();
         var allOk = true;
+
+        HttpClient? proxyHttp = null;
+        if (Proxy != null && Proxy.IsConfigured)
+        {
+            var webProxy = new WebProxy(Proxy.Host, Proxy.Port);
+            if (!string.IsNullOrEmpty(Proxy.User))
+                webProxy.Credentials = new NetworkCredential(Proxy.User, Proxy.Password);
+            proxyHttp = new HttpClient(new HttpClientHandler { Proxy = webProxy, UseProxy = true })
+            {
+                Timeout = TimeSpan.FromSeconds(6)
+            };
+            details["Прокси"] = Proxy.Host + ":" + Proxy.Port;
+        }
+        var http = proxyHttp ?? DirectHttp;
 
         foreach (var (groupName, urls) in Groups)
         {
@@ -42,7 +64,7 @@ public sealed class Check09_Crl : ICheck
 
             foreach (var url in urls)
             {
-                var ok = await HttpOkAsync(Http, url, ct).ConfigureAwait(false);
+                var ok = await HttpOkAsync(http, url, ct).ConfigureAwait(false);
                 var label = url.Length > 50 ? "..." + url[^40..] : url;
                 results.Add(label + "=" + (ok ? "OK" : "FAIL"));
                 if (ok) anyOk = true;
@@ -51,6 +73,8 @@ public sealed class Check09_Crl : ICheck
             details[groupName] = string.Join("; ", results);
             if (!anyOk) allOk = false;
         }
+
+        proxyHttp?.Dispose();
 
         return new CheckResult(
             allOk ? CheckStatus.Success : CheckStatus.Fail,

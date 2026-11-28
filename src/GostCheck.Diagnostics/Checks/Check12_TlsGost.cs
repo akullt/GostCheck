@@ -3,11 +3,14 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace GostCheck.Diagnostics.Checks;
 
-public sealed class Check12_TlsGost : ICheck
+public sealed class Check12_TlsGost : ICheck, IProxyAware
 {
     public int Number => 12;
     public string DisplayName => "TLS-ГОСТ (порт 9443)";
     public bool IsNetwork => true;
+
+    /// <summary>Настройки прокси разделяются с остальными сетевыми проверками.</summary>
+    public ProxySettings? Proxy { get; set; }
 
     public async Task<CheckResult> ExecuteAsync(CancellationToken ct)
     {
@@ -16,18 +19,9 @@ public sealed class Check12_TlsGost : ICheck
 
         try
         {
-            using var tcp = new System.Net.Sockets.TcpClient();
-            var connect = tcp.ConnectAsync(Host, Port);
-            var done = await Task.WhenAny(connect, Task.Delay(TimeSpan.FromSeconds(7), ct)).ConfigureAwait(false);
-            if (done != connect)
-                return new CheckResult(CheckStatus.Fail,
-                    ct.IsCancellationRequested
-                        ? "Проверка отменена"
-                        : $"TCP-подключение к {Host}:{Port} не выполнено (таймаут)",
-                    TimeSpan.FromSeconds(7), new Dictionary<string, string>());
-            await connect.ConfigureAwait(false);
-
-            using var sslStream = new SslStream(tcp.GetStream(), leaveInnerStreamOpen: false);
+            using var tunnel = await ProxyConnector.OpenAsync(Host, Port, Proxy,
+                TimeSpan.FromSeconds(7), ct).ConfigureAwait(false);
+            using var sslStream = new SslStream(tunnel.Stream, leaveInnerStreamOpen: false);
 
             X509Certificate2? serverCert = null;
             SslPolicyErrors policyErrors = SslPolicyErrors.None;
@@ -69,6 +63,9 @@ public sealed class Check12_TlsGost : ICheck
                 ["ChainError"] = chainError.ToString()
             };
 
+            if (tunnel.ViaProxy && Proxy != null)
+                details["Прокси"] = Proxy.Host + ":" + Proxy.Port;
+
             if (serverCert is X509Certificate2 x)
             {
                 details["Subject"] = x.Subject;
@@ -106,6 +103,11 @@ public sealed class Check12_TlsGost : ICheck
             }
 
             return new CheckResult(status, msg, TimeSpan.Zero, details);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CheckResult(CheckStatus.Fail, "Проверка отменена",
+                TimeSpan.Zero, new Dictionary<string, string>());
         }
         catch (Exception ex)
         {

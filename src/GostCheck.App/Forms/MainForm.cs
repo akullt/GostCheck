@@ -17,7 +17,7 @@ internal sealed class MainForm : ChromeForm
     private readonly Panel _activeTabMarker;
     private readonly Panel _pages;
     private readonly TestingTab _testingTab;
-    private readonly Panel _proxyPage;
+    private readonly ProxyTab _proxyTab;
     private readonly Panel _aboutPage;
     private readonly List<Button> _tabButtons = new();
 
@@ -50,11 +50,11 @@ internal sealed class MainForm : ChromeForm
 
         _testingTab = new TestingTab(_proxySettings);
         _testingTab.CloseRequested += (_, _) => Close();
-        _proxyPage = CreatePage("Настройки прокси — содержимое добавляется на следующем шаге");
+        _proxyTab = new ProxyTab(_proxySettings);
         _aboutPage = CreatePage("О программе — содержимое добавляется на следующем шаге");
 
         _pages.Controls.Add(_aboutPage);
-        _pages.Controls.Add(_proxyPage);
+        _pages.Controls.Add(_proxyTab);
         _pages.Controls.Add(_testingTab);
 
         _tabBar = new Panel
@@ -161,7 +161,7 @@ internal sealed class MainForm : ChromeForm
         _activeTab = index;
 
         _testingTab.Visible = index == 0;
-        _proxyPage.Visible = index == 1;
+        _proxyTab.Visible = index == 1;
         _aboutPage.Visible = index == 2;
 
         for (int i = 0; i < _tabButtons.Count; i++)

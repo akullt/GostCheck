@@ -47,7 +47,7 @@ internal sealed class TestingTab : UserControl
     public TestingTab(ProxySettings proxy)
     {
         _proxy = proxy;
-        _checks = CheckCatalog.CreateAll();
+        _checks = CheckCatalog.CreateAll(proxy);
         Dock = DockStyle.Fill;
         BackColor = Theme.CardBackground;
         AutoScroll = false;
