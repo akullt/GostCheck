@@ -15,8 +15,11 @@ public sealed class Check04_CryptoProVersion : ICheck
             return Task.FromResult(new CheckResult(CheckStatus.Fail,
                 "КриптоПро CSP не установлен", TimeSpan.Zero, new Dictionary<string, string>()));
 
+        // Берём только числовую часть версии (до первого пробела) и сверяем точно,
+        // чтобы версия вида "5.0.130001" не прошла как допустимая "5.0.13000".
         var baseVersion = version.Split(' ')[0];
-        var ok = Allowed.Any(a => baseVersion.StartsWith(a, StringComparison.Ordinal));
+        var ok = Version.TryParse(baseVersion, out var parsed)
+                 && Allowed.Any(a => Version.TryParse(a, out var allowed) && parsed == allowed);
 
         return Task.FromResult(new CheckResult(
             ok ? CheckStatus.Success : CheckStatus.Fail,
