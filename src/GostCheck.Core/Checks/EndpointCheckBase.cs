@@ -15,7 +15,7 @@ namespace GostCheck.Core.Checks
         public virtual int Port => 443;
         public virtual int TimeoutMs => 6000;
 
-        public virtual Task<CheckResult> ExecuteAsync(CancellationToken ct)
+        public virtual async Task<CheckResult> ExecuteAsync(CancellationToken ct)
         {
             var details = new Dictionary<string, string>();
             details["Host"] = Host;
@@ -27,30 +27,32 @@ namespace GostCheck.Core.Checks
             try
             {
                 var connect = tcp.ConnectAsync(Host, Port);
-                var done = connect.Wait(TimeoutMs, ct);
-                if (!done)
+                var done = await Task.WhenAny(connect, Task.Delay(TimeoutMs, ct)).ConfigureAwait(false);
+                if (done != connect)
                 {
-                    return Task.FromResult(new CheckResult(
+                    sw.Stop();
+                    return new CheckResult(
                         CheckStatus.Fail,
                         "Таймаут подключения (" + TimeoutMs.ToString() + " мс)",
-                        sw.Elapsed, details));
+                        sw.Elapsed, details);
                 }
 
+                await connect.ConfigureAwait(false);
                 sw.Stop();
                 details["Время подключения, мс"] = sw.ElapsedMilliseconds.ToString();
-                return Task.FromResult(new CheckResult(
+                return new CheckResult(
                     CheckStatus.Success,
                     "Порт " + Port.ToString() + " доступен",
-                    sw.Elapsed, details));
+                    sw.Elapsed, details);
             }
             catch (Exception ex)
             {
                 sw.Stop();
                 details["Ошибка"] = ex.Message;
-                return Task.FromResult(new CheckResult(
+                return new CheckResult(
                     CheckStatus.Fail,
                     "Подключение не удалось: " + ex.Message,
-                    sw.Elapsed, details));
+                    sw.Elapsed, details);
             }
             finally
             {
