@@ -1,7 +1,7 @@
-using System.Net.Security;
+﻿using System.Net.Security;
 using System.Security.Cryptography.X509Certificates;
 
-namespace GostCheck.Core.Checks;
+namespace GostCheck.Diagnostics.Checks;
 
 public sealed class Check12_TlsGost : ICheck
 {

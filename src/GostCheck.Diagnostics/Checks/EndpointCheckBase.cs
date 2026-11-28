@@ -1,9 +1,9 @@
-using System;
+﻿using System;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GostCheck.Core.Checks
+namespace GostCheck.Diagnostics.Checks
 {
     public abstract class EndpointCheckBase : ICheck
     {

@@ -1,11 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GostCheck.Core.Checks;
+namespace GostCheck.Diagnostics.Checks;
 
 public sealed class Check02_GostBrowser : ICheck
 {

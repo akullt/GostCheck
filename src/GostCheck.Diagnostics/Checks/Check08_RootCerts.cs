@@ -1,10 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GostCheck.Core.Checks
+namespace GostCheck.Diagnostics.Checks
 {
     public sealed class Check08_RootCerts : ICheck
     {

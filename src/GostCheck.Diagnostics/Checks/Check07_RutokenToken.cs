@@ -1,11 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Management;
 
-namespace GostCheck.Core.Checks;
+namespace GostCheck.Diagnostics.Checks;
 
 public sealed class Check07_RutokenToken : ICheck
 {

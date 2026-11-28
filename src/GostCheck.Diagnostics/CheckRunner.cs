@@ -1,4 +1,4 @@
-namespace GostCheck.Core;
+﻿namespace GostCheck.Diagnostics;
 
 public sealed class CheckRunner
 {

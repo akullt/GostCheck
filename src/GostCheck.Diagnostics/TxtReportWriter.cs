@@ -1,9 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-namespace GostCheck.Core
+namespace GostCheck.Diagnostics
 {
     public sealed class TxtReportWriter
     {

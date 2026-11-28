@@ -1,5 +1,5 @@
-using GostCheck.Core;
-using GostCheck.Core.Checks;
+﻿using GostCheck.Diagnostics;
+using GostCheck.Diagnostics.Checks;
 using Xunit;
 
 namespace GostCheck.Tests;

@@ -1,4 +1,4 @@
-namespace GostCheck.Core.Checks;
+﻿namespace GostCheck.Diagnostics.Checks;
 
 public sealed class Check04_CryptoProVersion : ICheck
 {

@@ -1,5 +1,5 @@
-using GostCheck.Core;
-using GostCheck.Core.Checks;
+using GostCheck.Diagnostics;
+using GostCheck.Diagnostics.Checks;
 using System.Collections.Generic;
 
 var checks = new List<ICheck>

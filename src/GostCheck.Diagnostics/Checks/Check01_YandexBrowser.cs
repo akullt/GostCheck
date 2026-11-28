@@ -1,6 +1,6 @@
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 
-namespace GostCheck.Core.Checks;
+namespace GostCheck.Diagnostics.Checks;
 
 public sealed class Check01_YandexBrowser : ICheck
 {

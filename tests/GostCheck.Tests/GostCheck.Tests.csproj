@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
@@ -11,6 +11,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.6" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\GostCheck.Core\GostCheck.Core.csproj" />
+    <ProjectReference Include="..\..\src\GostCheck.Diagnostics\GostCheck.Diagnostics.csproj" />
   </ItemGroup>
 </Project>

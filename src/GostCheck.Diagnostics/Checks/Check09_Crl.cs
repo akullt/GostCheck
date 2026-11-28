@@ -1,10 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace GostCheck.Core.Checks;
+namespace GostCheck.Diagnostics.Checks;
 
 public sealed class Check09_Crl : ICheck
 {

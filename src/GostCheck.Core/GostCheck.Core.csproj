@@ -20,6 +20,6 @@
     <DebugType Condition="'$(Configuration)' == 'Release'">embedded</DebugType>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="System.Management" Version="8.0.0" />
+    <ProjectReference Include="..\GostCheck.Diagnostics\GostCheck.Diagnostics.csproj" />
   </ItemGroup>
 </Project>
