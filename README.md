@@ -1,71 +1,120 @@
 # GostCheck — Тест шифрованного канала TLS ГОСТ
 
 Утилита экспресс-самодиагностики АРМ клиента ДБО «PSB Corporate» по ТЗ v1.3 (ПАО «Банк ПСБ»).
-Текущая реализация — консольное приложение .NET 8: выполняет проверки окружения и печатает
-результаты в stdout. Графический интерфейс (этап 2 плана) пока не реализован.
+Реализованы две версии: **WinForms GUI** (`GostCheck.App`) и **консоль** (`GostCheck.Core`).
+Общая логика 14 проверок вынесена в библиотеку `GostCheck.Diagnostics`.
+
+## Состав решения
+
+| Проект | Назначение |
+|---|---|
+| `src/GostCheck.Diagnostics` | `ICheck`, `CheckResult`, `CheckRunner`, 14 проверок, отчёт, прокси, очистка секретов |
+| `src/GostCheck.App` | WinForms GUI: согласие, 3 вкладки, 14 диодов, печать отчёта |
+| `src/GostCheck.Core` | Консольный прогон 14 проверок с выводом в stdout и отчётом |
+| `tests/GostCheck.Tests` | xUnit-тесты ( smoke, `CheckRunner`, HTTP CONNECT, Basic-auth ) |
+| `spikes/GostSpike` | Спайк TLS-ГОСТ (`0xFF85`) |
+| `installer/GostCheck.Installer` | WiX MSI (framework-dependent, per-user) |
+| `Documents/Протокол_испытаний.md` | Протокол испытаний консольной версии |
 
 ## Требования
 
-- Windows 10/11 (x64/x86);
-- .NET SDK 8.0;
-- для сетевых проверок и спайка — установленный КриптоПро CSP 5.0.13000/13003.
+- Windows 10/11, x86/x64.
+- Self-contained `.exe` — .NET **не требуется**.
+- Framework-dependent `.exe` и MSI — требуется **.NET 8 Desktop Runtime**.
+- Для TLS-ГОСТ на эталонном АРМ — КриптоПро CSP 5.0.13000/13003.
 
-## Сборка и запуск
+## Сборка и тестирование
 
 ```powershell
 dotnet restore GostCheck.sln
-dotnet build GostCheck.sln
-dotnet test GostCheck.sln
+dotnet build GostCheck.sln -c Release
+dotnet test GostCheck.sln -c Release
+dotnet run --project src\GostCheck.App\GostCheck.App.csproj
 dotnet run --project src\GostCheck.Core\GostCheck.Core.csproj
-```
-
-Консольное приложение после прогона ждёт нажатия любой клавиши — в неинтерактивных
-сценариях процесс не завершится сам.
-
-## Спайк TLS-ГОСТ (этап 1)
-
-```powershell
 dotnet run --project spikes\GostSpike\GostSpike.csproj
 ```
 
-Спайк последовательно выполняет DNS → TCP → TLS 1.2 → анализ согласованного шифронабора →
-разбор сертификата сервера → HTTP-отклик. Коды выхода: `0` — согласован ГОСТ-набор,
-`1` — ошибка TLS, `2` — TLS работает, но ГОСТ-набор не согласован, `3` — ошибка DNS/TCP.
+GUI при запуске показывает модальное окно согласия: отказ → выход, согласие → главное окно.
+Главное окно центрируется на активном мониторе, занимает ≈25% его рабочей области,
+DPI-aware (PerMonitorV2), без прокруток, с постоянным футером из 4 ссылок.
 
-Ожидаемый успех на эталонном АРМ: строка `*** ЦЕЛЕВОЙ ГОСТ-НАБОР 0xFF85 СОГЛАСОВАН ***`, код выхода 0.
+## Публикация
 
-## Соответствие пунктов ТЗ и проверок кода
+Профили находятся в `Properties\PublishProfiles` проектов `GostCheck.App` и `GostCheck.Core`:
 
-ТЗ v1.3 содержит 14 проверяемых параметров (пункт 6 разбит на подпункты 6.1–6.3).
-Нумерация ТЗ и внутренняя нумерация `ICheck.Number` в коде могут не совпадать —
-соответствие задаётся `DisplayName` проверки.
+```powershell
+# Self-contained single-file (UNIT .exe, без внешних DLL и папки runtimes)
+dotnet publish src\GostCheck.App\GostCheck.App.csproj -p:PublishProfile=WinX64-SelfContained
+dotnet publish src\GostCheck.App\GostCheck.App.csproj -p:PublishProfile=WinX86-SelfContained
+dotnet publish src\GostCheck.Core\GostCheck.Core.csproj -p:PublishProfile=WinX64-SelfContained
+dotnet publish src\GostCheck.Core\GostCheck.Core.csproj -p:PublishProfile=WinX86-SelfContained
 
-| Пункт ТЗ | `ICheck.Number` | Класс | Состояние |
-|---|---|---|---|
-| 1. Яндекс Браузер | 1 | `Check01_YandexBrowser` | Реализован (реестр `Uninstall`, стандартные пути) |
-| 2. Настройка ГОСТ в Яндекс Браузере | 2 | `Check02_GostBrowser` | Реализован (парсинг `Local State` JSON, проверка `ssl.tlsgost.enabled`) |
-| 3. КриптоПро CSP (наличие) | 3 | `Check03_CryptoPro` | Реализован (+ контроль ViPNet CSP) |
-| 4. КриптоПро CSP (версия) | 4 | `Check04_CryptoProVersion` | Реализован (`5.0.13000` / `5.0.13003`) |
-| 5. Рутокен Плагин | 5 | `Check05_RutokenPlugin` | Реализован упрощённо (без проверки NMH-манифеста) |
-| 6.1. Наличие расширения «Адаптер Рутокен Плагин» | 6 | `Check06_RutokenExtension` | Реализован (анализ `Extensions` в профилях Яндекс Браузера, `manifest.json`) |
-| 6.2. Статус расширения (включено/отключено) | 13 | `Check13_RutokenExtensionStatus` | Реализован (парсинг `Secure Preferences`/`Preferences`) |
-| 6.3. Версия расширения ≥ 1.1.0.0 | 14 | `Check14_RutokenExtensionVersion` | Реализован (сбор версий, сравнение с `1.1.0.0`) |
-| 7. Подключение ключа Рутокен ЭЦП 3.0 по USB | 7 | `Check07_RutokenToken` | Реализован (WMI `Win32_PnPEntity`, фильтр `VID_0A89` / `Rutoken`) |
-| 8. Корневые сертификаты | 8 | `Check08_RootCerts` | Реализован упрощённо (поиск по фрагментам субъекта, без сверки отпечатков с эталоном) |
-| 9. СОС / CRL | 9 | `Check09_Crl` | Реализован (2 группы адресов, таймаут 6 с) |
-| 10. Порт 443 | 10 | `Check10_Port443` | Реализован (TCP, таймаут 6000 мс) |
-| 11. Порт 9443 | 11 | `Check11_Port9443` | Реализован (TCP, таймаут 6000 мс) |
-| 12. TLS-ГОСТ (порт 9443) | 12 | `Check12_TlsGost` | Каркас: TLS 1.2, валидация сертификата отключена, успех при любом ГОСТ-наборе |
+# Framework-dependent single-file (нужен .NET 8 Desktop Runtime)
+dotnet publish src\GostCheck.App\GostCheck.App.csproj -p:PublishProfile=WinX64-FrameworkDependent
+dotnet publish src\GostCheck.Core\GostCheck.Core.csproj -p:PublishProfile=WinX64-FrameworkDependent
+```
 
-## Ограничения текущей реализации
+Артефакты попадают в `publish\`. Перед релизной публикацией удаляйте `bin`/`obj`
+(иначе `SourceRevisionId` в `.exe` может остаться от предыдущего коммита — см. DEF-7 в протоколе).
 
-- Нет графического интерфейса. **В консольном варианте автоматическая запись отчёта
-  `.txt` в «Документы» разрешена** (по решению заказчика) и выполняется после каждого
-  прогона; требование ТЗ «запись только по кнопке "Печать"» относится к GUI-версии.
-- `EndpointCheckBase` использует синхронный `connect.Wait(...)`, поэтому сетевые проверки
-  фактически выполняются не параллельно.
-- `CheckRunner` индексирует результаты как `Number - 1`: номера проверок обязаны быть
-  непрерывными. Сейчас их 14 (1–14).
-- `Check12` не проверяет отклик узла. Любой ГОСТ-шифронабор считается успехом, но в
-  сообщении и отчёте явно указывается, целевой это набор (`0xFF85`) или альтернативный;
-  не-ГОСТ набор — красный диод.
+## Установка MSI
+
+```powershell
+dotnet build installer\GostCheck.Installer\GostCheck.Installer.wixproj -c Release
+msiexec /i installer\GostCheck.Installer\bin\Release\GostCheck.Setup.msi /qn
+msiexec /x installer\GostCheck.Installer\bin\Release\GostCheck.Setup.msi /qn
+```
+
+MSI устанавливается **для текущего пользователя** в `%LOCALAPPDATA%\Programs\GostCheck`,
+создаёт ярлыки в меню «Пуск» и на Рабочем столе и проверяет наличие .NET 8 (Host 8.x).
+Проверка установки/удаления выполнена на Windows 11 (exit 0, файлы и ярлыки удаляются).
+
+## Подпись Authenticode
+
+В репозитории есть скрипт `scripts\Sign-Release.ps1` (SHA-256 + timestamp).
+Сертификат Code Signing на машине разработки отсутствует — подпись выполняется при наличии сертификата:
+
+```powershell
+.\scripts\Sign-Release.ps1 -Thumbprint "XXXX..." -TimestampUrl "http://timestamp.digicert.com"
+```
+
+## Проверки (14)
+
+| № | Проверка | Класс |
+|---|---|---|
+| 1 | Яндекс Браузер (версия) | `Check01_YandexBrowser` |
+| 2 | ГОСТ в Яндекс Браузере | `Check02_GostBrowser` |
+| 3 | КриптоПро CSP (наличие, без ViPNet) | `Check03_CryptoPro` |
+| 4 | КриптоПро CSP (версия 5.0.13000/13003) | `Check04_CryptoProVersion` |
+| 5 | Рутокен Плагин | `Check05_RutokenPlugin` |
+| 6.1 | Адаптер Рутокен: наличие | `Check06_RutokenExtension` |
+| 6.2 | Адаптер Рутокен: статус | `Check13_RutokenExtensionStatus` |
+| 6.3 | Адаптер Рутокен: версия ≥1.1.0.0 | `Check14_RutokenExtensionVersion` |
+| 7 | Ключ Рутокен ЭЦП 3.0 (USB) | `Check07_RutokenToken` |
+| 8 | Корневые сертификаты | `Check08_RootCerts` |
+| 9 | СОС / CRL | `Check09_Crl` |
+| 10 | Порт 443 | `Check10_Port443` |
+| 11 | Порт 9443 | `Check11_Port9443` |
+| 12 | TLS-ГОСТ на порту 9443 | `Check12_TlsGost` |
+
+Вкладка «Тестирование» отображает диоды в порядке прототипа:
+`1,2,3,4,5,6.1,6.2,6.3,7,8,9,10,11,12`.
+Жёлтое мигание включено только во время выполнения проверки.
+
+## Прокси и безопасность
+
+- По умолчанию утилита работает **без прокси** (системные прокси не используются).
+- Вкладка «Настройки прокси»: чекбокс, адрес, порт, логин, пароль. При включении
+  сетевые проверки 9/10/11/12 идут через HTTP CONNECT; данные живут только в памяти.
+- При закрытии `CryptographicOperations.ZeroMemory` обнуляет копии секретов и Basic-auth.
+- Отчёт `.txt` создаётся только по кнопке «Печать»: `PSB_TLS_GOST_Report_ДДММГГГГ_ЧЧММСС.txt`,
+  диалог сохранения начинается в «Документах» (fallback — `%TEMP%`), файл открывается в `notepad.exe`.
+
+## Документы и известные ограничения
+
+- Источник требований: `Documents/TZ_TLS_GOST_PSB_v1.3.txt`, прототип — `Documents/tls_gost_test_prototype_v1.3_14items.html`.
+- Результаты испытаний: `Documents/Протокол_испытаний.md` (13/14 на эталонном АРМ, единственный Fail — отсутствующий ключ Рутокен).
+- Чек 12: вариант B — целевой `0xFF85` или альтернативный ГОСТ (зелёный с пометкой), не-ГОСТ — красный.
+- Чеки 5 и 8 упрощены (нет Native Messaging Host и сверки отпечатков сертификатов).
+- Чек 9 при полной недоступности сети может превышать 7 с (последовательные запросы к 5 URL).
+- Подпись и проверка на «чистой» Windows 10/11 без .NET выполняются при наличии сертификата/стенда.
