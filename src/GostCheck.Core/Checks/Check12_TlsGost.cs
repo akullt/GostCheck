@@ -21,7 +21,9 @@ public sealed class Check12_TlsGost : ICheck
             var done = await Task.WhenAny(connect, Task.Delay(TimeSpan.FromSeconds(7), ct)).ConfigureAwait(false);
             if (done != connect)
                 return new CheckResult(CheckStatus.Fail,
-                    $"TCP-подключение к {Host}:{Port} не выполнено (таймаут)",
+                    ct.IsCancellationRequested
+                        ? "Проверка отменена"
+                        : $"TCP-подключение к {Host}:{Port} не выполнено (таймаут)",
                     TimeSpan.FromSeconds(7), new Dictionary<string, string>());
             await connect.ConfigureAwait(false);
 

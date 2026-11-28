@@ -31,10 +31,12 @@ namespace GostCheck.Core.Checks
                 if (done != connect)
                 {
                     sw.Stop();
-                    return new CheckResult(
-                        CheckStatus.Fail,
-                        "Таймаут подключения (" + TimeoutMs.ToString() + " мс)",
-                        sw.Elapsed, details);
+                    // Отмену нужно отличать от истечения таймаута: Task.Delay(…, ct)
+                    // завершается и в том, и в другом случае.
+                    var message = ct.IsCancellationRequested
+                        ? "Проверка отменена"
+                        : "Таймаут подключения (" + TimeoutMs.ToString() + " мс)";
+                    return new CheckResult(CheckStatus.Fail, message, sw.Elapsed, details);
                 }
 
                 await connect.ConfigureAwait(false);
