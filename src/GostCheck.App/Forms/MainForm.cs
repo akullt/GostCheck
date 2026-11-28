@@ -18,7 +18,7 @@ internal sealed class MainForm : ChromeForm
     private readonly Panel _pages;
     private readonly TestingTab _testingTab;
     private readonly ProxyTab _proxyTab;
-    private readonly Panel _aboutPage;
+    private readonly AboutTab _aboutTab;
     private readonly List<Button> _tabButtons = new();
 
     /// <summary>Параметры прокси живут только в памяти процесса.</summary>
@@ -51,9 +51,9 @@ internal sealed class MainForm : ChromeForm
         _testingTab = new TestingTab(_proxySettings);
         _testingTab.CloseRequested += (_, _) => Close();
         _proxyTab = new ProxyTab(_proxySettings);
-        _aboutPage = CreatePage("О программе — содержимое добавляется на следующем шаге");
+        _aboutTab = new AboutTab();
 
-        _pages.Controls.Add(_aboutPage);
+        _pages.Controls.Add(_aboutTab);
         _pages.Controls.Add(_proxyTab);
         _pages.Controls.Add(_testingTab);
 
@@ -162,7 +162,7 @@ internal sealed class MainForm : ChromeForm
 
         _testingTab.Visible = index == 0;
         _proxyTab.Visible = index == 1;
-        _aboutPage.Visible = index == 2;
+        _aboutTab.Visible = index == 2;
 
         for (int i = 0; i < _tabButtons.Count; i++)
         {
@@ -182,25 +182,6 @@ internal sealed class MainForm : ChromeForm
         _activeTabMarker.SetBounds(button.Left, _tabBar.ClientSize.Height - _activeTabMarker.Height,
             button.Width, _activeTabMarker.Height);
     }
-
-    private static Panel CreatePage(string hint) => new()
-    {
-        Dock = DockStyle.Fill,
-        BackColor = Theme.CardBackground,
-        AutoScroll = false,
-        Controls =
-        {
-            new Label
-            {
-                Dock = DockStyle.Fill,
-                Text = hint,
-                Font = Theme.Body,
-                ForeColor = Theme.TextMuted,
-                TextAlign = ContentAlignment.MiddleCenter,
-                AutoSize = false,
-            }
-        },
-    };
 
     private static Panel BuildFooter()
     {
