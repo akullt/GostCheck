@@ -28,12 +28,12 @@ public sealed class Check09_Crl : ICheck
         })
     };
 
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(6) };
+
     public async Task<CheckResult> ExecuteAsync(CancellationToken ct)
     {
         var details = new Dictionary<string, string>();
         var allOk = true;
-
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
 
         foreach (var (groupName, urls) in Groups)
         {
@@ -42,7 +42,7 @@ public sealed class Check09_Crl : ICheck
 
             foreach (var url in urls)
             {
-                var ok = await HttpOkAsync(http, url, ct).ConfigureAwait(false);
+                var ok = await HttpOkAsync(Http, url, ct).ConfigureAwait(false);
                 var label = url.Length > 50 ? "..." + url[^40..] : url;
                 results.Add(label + "=" + (ok ? "OK" : "FAIL"));
                 if (ok) anyOk = true;

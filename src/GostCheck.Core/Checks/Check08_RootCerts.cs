@@ -58,7 +58,7 @@ namespace GostCheck.Core.Checks
                         }
                     }
 
-                    store.Close();
+                    // Dispose вызывается автоматически через using
                 }
                 catch (Exception ex)
                 {

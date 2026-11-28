@@ -26,12 +26,16 @@ public sealed class Check07_RutokenToken : ICheck
                 "SELECT Name, PNPDeviceID, Status FROM Win32_PnPEntity " +
                 "WHERE PNPDeviceID LIKE '%VID_0A89%' OR Name LIKE '%Rutoken%'");
 
-            foreach (var o in searcher.Get())
+            using var results = searcher.Get();
+            foreach (var o in results)
             {
-                var name = o["Name"]?.ToString() ?? "";
-                var id = o["PNPDeviceID"]?.ToString() ?? "";
-                var status = o["Status"]?.ToString() ?? "";
-                found.Add(name + " [" + id + "] Status=" + status);
+                using (o)
+                {
+                    var name = o["Name"]?.ToString() ?? "";
+                    var id = o["PNPDeviceID"]?.ToString() ?? "";
+                    var status = o["Status"]?.ToString() ?? "";
+                    found.Add(name + " [" + id + "] Status=" + status);
+                }
             }
             sw.Stop();
 
