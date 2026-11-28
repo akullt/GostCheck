@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Тест шифрованного канала TLS ГОСТ — ПАО «Банк ПСБ»</title>
+<style>
+  :root {
+    --psb-indigo: #1A2B6D;
+    --psb-indigo-dark: #121E4E;
+    --psb-indigo-light: #273E99;
+    --psb-orange: #F26522;
+    --psb-orange-hover: #D95416;
+    --bg-window: #F5F7FA;
+    --bg-card: #FFFFFF;
+    --border-color: #D5DCE6;
+    --text-main: #1C2434;
+    --text-muted: #5A657D;
+    --led-gray: #9AA5B4;
+    --led-yellow: #F5B800;
+    --led-green: #16A34A;
+    --led-red: #DC2626;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    user-select: none;
+  }
+
+  body {
+    background: radial-gradient(circle at 20% 20%, #2C4482 0%, #162347 100%);
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-main);
+  }
+
+  .demo-bar {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 8px;
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #E2E8F0;
+    font-size: 12px;
+    z-index: 1000;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    flex-wrap: wrap;
+  }
+  .demo-bar span.badge {
+    background: var(--psb-orange);
+    color: #fff;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+  .demo-bar select, .demo-bar button {
+    background: #1E293B;
+    color: #F8FAFC;
+    border: 1px solid #475569;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .demo-bar button:hover {
+    background: #334155;
+  }
+
+  .win-window {
+    width: 880px;
+    height: 580px;
+    min-width: 760px;
+    min-height: 530px;
+    max-width: 96vw;
+    max-height: 88vh;
+    background: var(--bg-window);
+    border: 1px solid #0F1A45;
+    border-radius: 6px;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    resize: both;
+    position: relative;
+  }
+
+  .win-titlebar {
+    background: linear-gradient(90deg, var(--psb-indigo-dark) 0%, var(--psb-indigo) 100%);
+    color: #FFFFFF;
+    height: 36px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .win-title-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .psb-logo-mark {
+    width: 22px;
+    height: 20px;
+    background: var(--psb-orange);
+    border-radius: 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 10px;
+    color: #fff;
+  }
+  .win-controls {
+    display: flex;
+    gap: 2px;
+  }
+  .win-ctrl-btn {
+    width: 32px;
+    height: 26px;
+    border: none;
+    background: transparent;
+    color: #CBD5E1;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .win-ctrl-btn:hover {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+  }
+  .win-ctrl-btn.close:hover {
+    background: #E81123;
+    color: #fff;
+  }
+
+  .tabs-bar {
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    padding: 0 14px;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover {
+    color: var(--psb-indigo);
+  }
+  .tab-btn.active {
+    color: var(--psb-indigo);
+    border-bottom-color: var(--psb-orange);
+  }
+
+  .tab-content-area {
+    flex: 1;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .tab-pane {
+    display: none;
+    height: 100%;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .tab-pane.active {
+    display: flex;
+  }
+
+  .proxy-warning {
+    display: none;
+    background: #FFF7ED;
+    border: 1px solid #FDBA74;
+    border-left: 4px solid var(--psb-orange);
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: #9A3412;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+  .proxy-warning.visible {
+    display: flex;
+  }
+
+  .params-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 12px;
+    flex: 1;
+    align-content: center;
+  }
+  .param-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+  }
+  .led {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--led-gray);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.25), 0 0 0 2px rgba(154,165,180,0.22);
+    transition: background-color 0.2s, box-shadow 0.2s;
+  }
+  .led.testing {
+    background: var(--led-yellow);
+    animation: blinkYellow 0.48s infinite alternate;
+  }
+  .led.ok {
+    background: var(--led-green);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.2), 0 0 6px rgba(22, 163, 74, 0.55);
+  }
+  .led.fail {
+    background: var(--led-red);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.2), 0 0 6px rgba(220, 38, 38, 0.55);
+  }
+
+  @keyframes blinkYellow {
+    0% {
+      background: #F5B800;
+      box-shadow: 0 0 7px rgba(245, 184, 0, 0.85);
+      opacity: 1;
+    }
+    100% {
+      background: #FDE68A;
+      box-shadow: 0 0 1px rgba(245, 184, 0, 0.2);
+      opacity: 0.45;
+    }
+  }
+
+  .param-label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-main);
+    line-height: 1.2;
+  }
+
+  .actions-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+  .status-hint {
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .btn-group {
+    display: flex;
+    gap: 8px;
+  }
+  .btn {
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--psb-orange);
+    color: #FFFFFF;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--psb-orange-hover);
+  }
+  .btn-secondary {
+    background: var(--psb-indigo);
+    color: #FFFFFF;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--psb-indigo-light);
+  }
+  .btn-outline {
+    background: #FFFFFF;
+    color: var(--text-main);
+    border-color: #B8C4D4;
+  }
+  .btn-outline:hover:not(:disabled) {
+    background: #EEF2F6;
+  }
+
+  .card-panel {
+    background: #FFFFFF;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    justify-content: center;
+  }
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--psb-indigo);
+  }
+  .checkbox-row input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--psb-orange);
+    cursor: pointer;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 10px 14px;
+  }
+  .form-grid-auth {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+  }
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field-group label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .field-group input {
+    padding: 7px 10px;
+    border: 1px solid #C5D0DE;
+    border-radius: 4px;
+    font-size: 12.5px;
+    color: var(--text-main);
+    background: #FFFFFF;
+  }
+  .field-group input:disabled {
+    background: #F1F5F9;
+    color: #94A3B8;
+  }
+  .security-note {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-size: 11.5px;
+    color: #1E3A8A;
+    line-height: 1.35;
+  }
+
+  .about-box {
+    background: #FFFFFF;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+  .about-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 6px;
+  }
+  .about-header h3 {
+    color: var(--psb-indigo);
+    font-size: 13.5px;
+  }
+  .about-cols {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 14px;
+    margin: 4px 0;
+  }
+  .about-block h4 {
+    color: var(--psb-indigo);
+    font-size: 11.5px;
+    margin-bottom: 3px;
+  }
+  .about-block p {
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+  .license-box {
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-left: 3px solid var(--psb-indigo);
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: #1E293B;
+  }
+  .privacy-banner {
+    background: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    border-radius: 4px;
+    padding: 6px 10px;
+    color: #166534;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .win-footer {
+    background: #EAEFF7;
+    border-top: 1px solid var(--border-color);
+    padding: 7px 14px;
+    flex-shrink: 0;
+  }
+  .footer-rec {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+  .footer-links {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .footer-links a {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--psb-indigo);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--psb-indigo);
+  }
+  .footer-links a:hover {
+    color: var(--psb-orange);
+    border-bottom-color: var(--psb-orange);
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 16, 36, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 500;
+  }
+  .modal-overlay.active {
+    display: flex;
+  }
+  .modal-dialog {
+    background: #FFFFFF;
+    width: 470px;
+    max-width: 92vw;
+    border-radius: 6px;
+    border: 1px solid var(--psb-indigo);
+    box-shadow: 0 20px 45px rgba(0,0,0,0.45);
+    overflow: hidden;
+  }
+  .modal-head {
+    background: var(--psb-indigo);
+    color: #fff;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .modal-body {
+    padding: 16px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal-highlight {
+    background: #F8FAFC;
+    border-left: 3px solid var(--psb-orange);
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #334155;
+  }
+  .modal-foot {
+    padding: 10px 16px;
+    background: #F1F5F9;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .notepad-window {
+    background: #FFFFFF;
+    width: 700px;
+    height: 470px;
+    max-width: 94vw;
+    border: 1px solid #64748B;
+    border-radius: 4px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .notepad-title {
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
+    padding: 6px 12px;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #1E293B;
+  }
+  .notepad-menu {
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+    padding: 4px 12px;
+    font-size: 11.5px;
+    color: #475569;
+    display: flex;
+    gap: 14px;
+  }
+  .notepad-textarea {
+    flex: 1;
+    width: 100%;
+    border: none;
+    resize: none;
+    padding: 12px;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: #0F172A;
+    outline: none;
+    user-select: text;
+  }
+  .notepad-status {
+    background: #F1F5F9;
+    border-top: 1px solid #E2E8F0;
+    padding: 6px 12px;
+    font-size: 11px;
+    color: #475569;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .closed-screen {
+    display: none;
+    text-align: center;
+    color: #FFFFFF;
+    max-width: 440px;
+    background: rgba(15, 23, 42, 0.85);
+    padding: 24px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .closed-screen.active {
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+  <div class="demo-bar">
+    <span class="badge">ДЕМО-СТЕНД ПРОТОТИПА (ТЗ ред. 1.3 · 14 ПУНКТОВ)</span>
+    <label for="scenarioSelect">Сценарий АРМ:</label>
+    <select id="scenarioSelect">
+      <option value="all_ok">1. Эталонное АРМ (все 14 пунктов пройдены)</option>
+      <option value="partial_fail">2. Частичные ошибки (расширение отключено/версия &lt; 1.1.0.0, порт 9443)</option>
+      <option value="proxy_dlp">3. Корпоративный прокси / DLP (предупреждение + блок порта 9443)</option>
+      <option value="clean_pc">4. Ненастроенный ПК (ПО, расширение, ключ и сертификаты отсутствуют)</option>
+    </select>
+    <button type="button" onclick="openConsentModal()">Запрос при старте</button>
+    <button type="button" onclick="openAdminModal()">Запрос прав Админа</button>
+  </div>
+
+  <div class="closed-screen" id="closedScreen">
+    <h3 style="margin-bottom:8px;">Приложение полностью завершено</h3>
+    <p style="font-size:13px; color:#CBD5E1; margin-bottom:16px; line-height:1.45;">
+      Конфиденциальная информация, которую предоставил пользователь (настройки прокси, логин и пароль администратора), удалена из оперативной памяти.
+    </p>
+    <button class="btn btn-primary" onclick="restartApp()">Запустить .exe повторно</button>
+  </div>
+
+  <div class="win-window" id="mainWindow">
+    <div class="win-titlebar">
+      <div class="win-title-left">
+        <span class="psb-logo-mark">ПСБ</span>
+        <span>Тест шифрованного канала TLS ГОСТ</span>
+      </div>
+      <div class="win-controls">
+        <button class="win-ctrl-btn" title="Свернуть">—</button>
+        <button class="win-ctrl-btn" title="Развернуть" onclick="toggleMaximize()">□</button>
+        <button class="win-ctrl-btn close" title="Закрыть" onclick="closeApplication()">✕</button>
+      </div>
+    </div>
+
+    <div class="tabs-bar">
+      <button class="tab-btn active" data-tab="tab-test" onclick="switchTab('tab-test', this)">Тестирование</button>
+      <button class="tab-btn" data-tab="tab-proxy" onclick="switchTab('tab-proxy', this)">Настройки прокси</button>
+      <button class="tab-btn" data-tab="tab-about" onclick="switchTab('tab-about', this)">О программе</button>
+    </div>
+
+    <div class="tab-content-area">
+      <div class="tab-pane active" id="tab-test">
+        <div class="proxy-warning" id="proxyWarning">
+          <span style="font-size:14px;">⚠️</span>
+          <span><strong>Обнаружен корпоративный прокси-сервер или система фильтрации трафика (DLP).</strong> Возможна подмена сертификатов. При ошибках соединения обратитесь к системному администратору вашей организации.</span>
+        </div>
+
+        <div class="params-grid" id="paramsGrid"></div>
+
+        <div class="actions-bar">
+          <span class="status-hint" id="statusHint">Состояние: ожидание запуска проверки (14 параметров)</span>
+          <div class="btn-group">
+            <button class="btn btn-primary" id="btnTest" onclick="startDiagnostic()">Тест</button>
+            <button class="btn btn-secondary" id="btnPrint" disabled onclick="openNotepadReport()">Печать</button>
+            <button class="btn btn-outline" id="btnClose" onclick="closeApplication()">Закрыть</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="tab-proxy">
+        <div class="card-panel">
+          <label class="checkbox-row">
+            <input type="checkbox" id="useProxyCheck" onchange="toggleProxyInputs()" />
+            <span>Использовать пользовательские настройки прокси-сервера для тестирования</span>
+          </label>
+
+          <div class="form-grid">
+            <div class="field-group">
+              <label for="proxyHost">Адрес прокси-сервера (IP или домен)</label>
+              <input type="text" id="proxyHost" placeholder="Например: 10.10.1.25 или proxy.company.local" disabled />
+            </div>
+            <div class="field-group">
+              <label for="proxyPort">Порт</label>
+              <input type="text" id="proxyPort" placeholder="8080" disabled />
+            </div>
+          </div>
+
+          <div class="form-grid-auth">
+            <div class="field-group">
+              <label for="proxyUser">Логин прокси (если требуется)</label>
+              <input type="text" id="proxyUser" placeholder="DOMAIN\user" disabled />
+            </div>
+            <div class="field-group">
+              <label for="proxyPass">Пароль прокси (если требуется)</label>
+              <input type="password" id="proxyPass" placeholder="••••••••" disabled />
+            </div>
+          </div>
+
+          <div class="security-note">
+            <strong>Безопасность данных:</strong> Предоставленные пользователем параметры прокси-сервера используются только для тестирования в текущем сеансе и удаляются при закрытии программы.
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="tab-about">
+        <div class="about-box">
+          <div class="about-header">
+            <h3>Тест шифрованного канала TLS ГОСТ (версия 1.0)</h3>
+            <span style="font-size:11px; color:#5A657D; font-weight:600;">ОС: Windows 10 / 11 (x86/x64)</span>
+          </div>
+
+          <div class="about-cols">
+            <div class="about-block">
+              <h4>Назначение и целевая аудитория</h4>
+              <p>
+                Автономная портативная утилита для экспресс-диагностики рабочего места клиента перед работой в системе ДБО <strong>«PSB Corporate»</strong> по защищённому каналу TLS-ГОСТ (применяется исключительно на порту 9443). Предназначена для бухгалтеров, пользователей ДБО и системных администраторов.
+              </p>
+              <h4 style="margin-top:6px;">Разработчик и Заказчик</h4>
+              <p>
+                <strong>Автор (разработчик):</strong> Кулачинский Алексей Витальевич.<br />
+                <strong>Заказчик:</strong> ПАО «Банк ПСБ» (утилита разработана специально для клиентов Банка).
+              </p>
+            </div>
+
+            <div class="about-block">
+              <h4>Контакты поддержки Банка и ДБО</h4>
+              <p>
+                <strong>ПАО «Банк ПСБ»</strong> — Служба поддержки ДБО «PSB Corporate»:<br />
+                • 8 800 222 00 05 (бесплатно по РФ)<br />
+                • +7 (495) 777 40 58 / +7 (495) 777 40 59<br />
+                • E-mail: corporate@psbank.ru
+              </p>
+            </div>
+          </div>
+
+          <div class="license-box">
+            <strong>Лицензия распространения (Freeware):</strong> Программа распространяется свободно и безвозмездно, допускается использование без ограничений. Внесение изменений в код и создание производных версий разрешаются исключительно по согласованию с разработчиком (Кулачинским А. В.).
+          </div>
+
+          <div class="privacy-banner">
+            🔒 Конфиденциальность: программа не передаёт данные в сеть, удаляет при закрытии конфиденциальную информацию, которую предоставил пользователь, а файл отчёта (.txt) записывает на диск только после нажатия кнопки «Печать».
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="win-footer">
+      <div class="footer-rec">
+        Для настройки рабочего места и устранения несоответствий ознакомьтесь с документацией и правилами по ссылкам:
+      </div>
+      <div class="footer-links">
+        <a href="https://corporate.psbank.ru/login/sign-in" target="_blank" rel="noopener">Вход в ДБО PSB Corporate</a>
+        <a href="https://corporate.psbank.ru/login/documentation?categoryId=3&subcategoryId=3" target="_blank" rel="noopener">Правила PSB Corporate</a>
+        <a href="https://corporate.psbank.ru/login/documentation?categoryId=2&subcategoryId=27" target="_blank" rel="noopener">Инструкции по настройке</a>
+        <a href="https://ra.rutoken.ru/devices" target="_blank" rel="noopener">Рутокен (проверка и адаптер)</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay active" id="consentModal">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <span class="psb-logo-mark">ПСБ</span>
+        <span>Разрешение на диагностику рабочего места</span>
+      </div>
+      <div class="modal-body">
+        <p>
+          Программа <strong>«Тест шифрованного канала TLS ГОСТ»</strong> выполнит проверку установленного криптографического ПО, расширения Рутокен, корневых сертификатов, ключевого носителя Рутокен и сетевого соединения TLS-ГОСТ (порт 9443) с узлом ПАО «Банк ПСБ».
+        </p>
+        <div class="modal-highlight">
+          <strong>Гарантия конфиденциальности:</strong> утилита работает автономно, <strong>не передаёт</strong> результаты проверки на сторонние серверы, удаляет предоставленную пользователем конфиденциальную информацию при закрытии и записывает отчёт (.txt) на диск только по нажатию кнопки «Печать».
+        </div>
+        <p>Разрешить выполнение диагностики компьютера и сетевых подключений?</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="declineConsent()">Отмена (Закрыть)</button>
+        <button class="btn btn-primary" onclick="acceptConsent()">Разрешить и продолжить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="adminModal">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <span>🛡️ Запрос прав локального администратора</span>
+      </div>
+      <div class="modal-body">
+        <p>
+          Для проверки защищённых системных параметров требуются права локального администратора.
+        </p>
+        <div class="modal-highlight">
+          Данные не сохраняются, не передаются и используются только для тестирования ПК в данный момент; после закрытия программы они удаляются.
+        </div>
+        <div class="field-group">
+          <label for="adminLogin">Имя пользователя (Администратор)</label>
+          <input type="text" id="adminLogin" value=".\Administrator" />
+        </div>
+        <div class="field-group">
+          <label for="adminPass">Пароль</label>
+          <input type="password" id="adminPass" placeholder="Введите пароль администратора" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="closeAdminModal()">Пропустить</button>
+        <button class="btn btn-primary" onclick="confirmAdminModal()">Подтвердить для теста</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="notepadModal">
+    <div class="notepad-window">
+      <div class="notepad-title">
+        <span id="notepadFileTitle">📄 PSB_TLS_GOST_Report.txt — Блокнот</span>
+        <button class="win-ctrl-btn close" style="color:#1E293B;" onclick="closeNotepad()">✕</button>
+      </div>
+      <div class="notepad-menu">
+        <span>Файл</span>
+        <span>Правка</span>
+        <span>Формат</span>
+        <span>Вид</span>
+        <span>Справка</span>
+      </div>
+      <textarea class="notepad-textarea" id="notepadText" readonly></textarea>
+      <div class="notepad-status">
+        <span>Отчёт сформирован по кнопке «Печать» в формате .txt (14 параметров).</span>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-primary" style="padding:3px 10px; font-size:11px;" onclick="downloadTxtReport()">Сохранить .txt на диск</button>
+          <button class="btn btn-outline" style="padding:3px 10px; font-size:11px;" onclick="closeNotepad()">Закрыть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const PARAMETERS = [
+    { id: 1,  code: "1",   name: "Яндекс Браузер (наличие актуальной версии)", type: "soft" },
+    { id: 2,  code: "2",   name: "Настройка ГОСТ в Яндекс Браузере", type: "soft" },
+    { id: 3,  code: "3",   name: "КриптоПро CSP (наличие, без конфликтов)", type: "soft" },
+    { id: 4,  code: "4",   name: "КриптоПро CSP (версия 5.0.13000 / 5.0.13003)", type: "soft" },
+    { id: 5,  code: "5",   name: "Рутокен Плагин (установка в системе)", type: "soft" },
+    { id: 6,  code: "6.1", name: "Адаптер Рутокен Плагин: наличие в Яндекс Браузере", type: "soft" },
+    { id: 7,  code: "6.2", name: "Адаптер Рутокен Плагин: статус (включено)", type: "enabled" },
+    { id: 8,  code: "6.3", name: "Адаптер Рутокен Плагин: версия не ниже 1.1.0.0", type: "soft" },
+    { id: 9,  code: "7",   name: "Подключение ключа Рутокен ЭЦП 3.0 к USB", type: "usb" },
+    { id: 10, code: "8",   name: "Корневые сертификаты (Минцифры / Банк ПСБ)", type: "soft" },
+    { id: 11, code: "9",   name: "Доступность списков отзыва (СОС / CRL)", type: "net" },
+    { id: 12, code: "10",  name: "Открытость порта 443 (corporate.psbank.ru)", type: "port" },
+    { id: 13, code: "11",  name: "Открытость порта 9443 (corporate.psbank.ru)", type: "port" },
+    { id: 14, code: "12",  name: "Шифрованное соединение TLS-ГОСТ (порт 9443)", type: "net" }
+  ];
+
+  const SCENARIOS = {
+    all_ok: {
+      proxyDetected: false,
+      results: [true, true, true, true, true, true, true, true, true, true, true, true, true, true]
+    },
+    partial_fail: {
+      proxyDetected: false,
+      results: [true, true, true, false, true, true, false, false, true, true, false, true, false, false]
+    },
+    proxy_dlp: {
+      proxyDetected: true,
+      results: [true, true, true, true, true, true, true, true, true, true, false, true, false, false]
+    },
+    clean_pc: {
+      proxyDetected: false,
+      results: [false, false, false, false, false, false, false, false, false, false, true, true, false, false]
+    }
+  };
+
+  let lastResults = null;
+  let lastTimestamp = null;
+  let isRunning = false;
+  let isMaximized = false;
+
+  function renderParams() {
+    const grid = document.getElementById("paramsGrid");
+    grid.innerHTML = "";
+    PARAMETERS.forEach((p) => {
+      const item = document.createElement("div");
+      item.className = "param-item";
+      item.innerHTML = `
+        <span class="led" id="led-${p.id}"></span>
+        <span class="param-label">${p.name}</span>
+      `;
+      grid.appendChild(item);
+    });
+  }
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(tabId).classList.add("active");
+  }
+
+  function toggleProxyInputs() {
+    const enabled = document.getElementById("useProxyCheck").checked;
+    ["proxyHost", "proxyPort", "proxyUser", "proxyPass"].forEach(id => {
+      const el = document.getElementById(id);
+      el.disabled = !enabled;
+      if (!enabled) {
+        el.value = "";
+      }
+    });
+  }
+
+  function openConsentModal() {
+    document.getElementById("consentModal").classList.add("active");
+  }
+
+  function acceptConsent() {
+    document.getElementById("consentModal").classList.remove("active");
+  }
+
+  function declineConsent() {
+    document.getElementById("consentModal").classList.remove("active");
+    closeApplication();
+  }
+
+  function openAdminModal() {
+    document.getElementById("adminModal").classList.add("active");
+  }
+
+  function closeAdminModal() {
+    document.getElementById("adminPass").value = "";
+    document.getElementById("adminModal").classList.remove("active");
+  }
+
+  function confirmAdminModal() {
+    document.getElementById("adminPass").value = "";
+    document.getElementById("adminModal").classList.remove("active");
+    document.getElementById("statusHint").textContent = "Права администратора приняты для текущего теста";
+  }
+
+  function startDiagnostic() {
+    if (isRunning) return;
+    isRunning = true;
+
+    const btnTest = document.getElementById("btnTest");
+    const btnPrint = document.getElementById("btnPrint");
+    const statusHint = document.getElementById("statusHint");
+    const proxyWarning = document.getElementById("proxyWarning");
+
+    btnTest.disabled = true;
+    btnPrint.disabled = true;
+    proxyWarning.classList.remove("visible");
+    statusHint.textContent = "Выполняется диагностика 14 параметров ПК и сетевых подключений...";
+
+    PARAMETERS.forEach(p => {
+      const led = document.getElementById(`led-${p.id}`);
+      led.className = "led testing";
+    });
+
+    const scenarioKey = document.getElementById("scenarioSelect").value;
+    const scenario = SCENARIOS[scenarioKey];
+
+    PARAMETERS.forEach((p, idx) => {
+      setTimeout(() => {
+        if (!isRunning) return;
+        const led = document.getElementById(`led-${p.id}`);
+        led.className = scenario.results[idx] ? "led ok" : "led fail";
+
+        if (idx === PARAMETERS.length - 1) {
+          isRunning = false;
+          btnTest.disabled = false;
+          btnPrint.disabled = false;
+          lastResults = [...scenario.results];
+          lastTimestamp = new Date();
+
+          if (scenario.proxyDetected) {
+            proxyWarning.classList.add("visible");
+          }
+
+          const passedCount = lastResults.filter(Boolean).length;
+          statusHint.textContent = `Проверка завершена (${lastTimestamp.toLocaleTimeString("ru-RU")}): успешно ${passedCount} из ${PARAMETERS.length}`;
+        }
+      }, 420 + idx * 120);
+    });
+  }
+
+  function getReportFilename() {
+    const dt = lastTimestamp || new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `PSB_TLS_GOST_Report_${dt.getFullYear()}${pad(dt.getMonth()+1)}${pad(dt.getDate())}_${pad(dt.getHours())}${pad(dt.getMinutes())}${pad(dt.getSeconds())}.txt`;
+  }
+
+  function formatReportText() {
+    const dt = lastTimestamp || new Date();
+    const dateStr = dt.toLocaleDateString("ru-RU") + " " + dt.toLocaleTimeString("ru-RU");
+    const scenarioKey = document.getElementById("scenarioSelect").value;
+    const scenario = SCENARIOS[scenarioKey];
+
+    let lines = [
+      "====================================================================",
+      "ОТЧЁТ ДИАГНОСТИКИ «ТЕСТ ШИФРОВАННОГО КАНАЛА TLS ГОСТ» (PSB CORPORATE)",
+      "====================================================================",
+      `Дата и время проверки: ${dateStr}`,
+      "Заказчик: ПАО «Банк ПСБ»",
+      "Разработчик: Кулачинский Алексей Витальевич (Лицензия: Freeware)",
+      "Режим шифрования TLS-ГОСТ: применяется исключительно на порту 9443",
+      "",
+      "РЕЗУЛЬТАТЫ ПРОВЕРКИ ПАРАМЕТРОВ (14 ПУНКТОВ):"
+    ];
+
+    PARAMETERS.forEach((p, idx) => {
+      const ok = lastResults[idx];
+      let resLabel = "";
+      if (p.type === "soft")    resLabel = ok ? "есть / соответствует" : "нет / не соответствует";
+      if (p.type === "enabled") resLabel = ok ? "включено" : "отключено";
+      if (p.type === "usb")     resLabel = ok ? "подключён" : "не подключён";
+      if (p.type === "port")    resLabel = ok ? "открыт: да" : "открыт: нет";
+      if (p.type === "net")     resLabel = ok ? "доступен" : "не доступен";
+      lines.push(`[ТЗ п. ${p.code}] ${p.name}: ${resLabel}`);
+    });
+
+    if (scenario.proxyDetected) {
+      lines.push("");
+      lines.push("ПРЕДУПРЕЖДЕНИЕ: Обнаружен прокси-сервер или система фильтрации трафика (DLP). Обратитесь к системному администратору.");
+    }
+
+    lines.push("");
+    lines.push("РЕКОМЕНДАЦИЯ:");
+    lines.push("Для устранения несоответствий ознакомьтесь с документацией и правилами на сайте ДБО:");
+    lines.push("- Вход в ДБО PSB Corporate: https://corporate.psbank.ru/login/sign-in");
+    lines.push("- Правила PSB Corporate: https://corporate.psbank.ru/login/documentation?categoryId=3&subcategoryId=3");
+    lines.push("- Инструкции по настройке: https://corporate.psbank.ru/login/documentation?categoryId=2&subcategoryId=27");
+    lines.push("- Рутокен (проверка и адаптер): https://ra.rutoken.ru/devices");
+    lines.push("====================================================================");
+
+    return lines.join("\n");
+  }
+
+  function openNotepadReport() {
+    if (!lastResults) return;
+    const filename = getReportFilename();
+    document.getElementById("notepadFileTitle").textContent = `📄 ${filename} — Блокнот`;
+    document.getElementById("notepadText").value = formatReportText();
+    document.getElementById("notepadModal").classList.add("active");
+  }
+
+  function downloadTxtReport() {
+    const text = document.getElementById("notepadText").value;
+    if (!text) return;
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = getReportFilename();
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function closeNotepad() {
+    document.getElementById("notepadText").value = "";
+    document.getElementById("notepadModal").classList.remove("active");
+  }
+
+  function toggleMaximize() {
+    const win = document.getElementById("mainWindow");
+    if (!isMaximized) {
+      win.style.width = "94vw";
+      win.style.height = "86vh";
+      isMaximized = true;
+    } else {
+      win.style.width = "880px";
+      win.style.height = "580px";
+      isMaximized = false;
+    }
+  }
+
+  function closeApplication() {
+    isRunning = false;
+    lastResults = null;
+    lastTimestamp = null;
+    document.getElementById("useProxyCheck").checked = false;
+    ["proxyHost", "proxyPort", "proxyUser", "proxyPass", "adminLogin", "adminPass", "notepadText"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+    toggleProxyInputs();
+    document.getElementById("proxyWarning").classList.remove("visible");
+    document.getElementById("btnPrint").disabled = true;
+    document.getElementById("btnTest").disabled = false;
+    document.getElementById("statusHint").textContent = "Состояние: ожидание запуска проверки (14 параметров)";
+    PARAMETERS.forEach(p => {
+      document.getElementById(`led-${p.id}`).className = "led";
+    });
+
+    document.getElementById("mainWindow").style.display = "none";
+    document.getElementById("closedScreen").classList.add("active");
+  }
+
+  function restartApp() {
+    document.getElementById("closedScreen").classList.remove("active");
+    document.getElementById("mainWindow").style.display = "flex";
+    openConsentModal();
+  }
+
+  renderParams();
+</script>
+</body>
+</html>
