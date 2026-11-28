@@ -14,6 +14,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GostCheck.Diagnostics", "sr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GostCheck.App", "src\GostCheck.App\GostCheck.App.csproj", "{CD762E2C-65BE-456E-938A-52840E960A8B}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "installer", "installer", "{5BDBD75E-0017-4B08-BF12-079AB713F662}"
+EndProject
+Project("{B7DD6F7E-DEF8-4E67-B5B7-07EF123DB6F0}") = "GostCheck.Installer", "installer\GostCheck.Installer\GostCheck.Installer.wixproj", "{BD8AE193-C02F-4A2F-90C2-6133D9B9D610}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -40,6 +44,10 @@ Global
 		{CD762E2C-65BE-456E-938A-52840E960A8B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{CD762E2C-65BE-456E-938A-52840E960A8B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{CD762E2C-65BE-456E-938A-52840E960A8B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BD8AE193-C02F-4A2F-90C2-6133D9B9D610}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BD8AE193-C02F-4A2F-90C2-6133D9B9D610}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BD8AE193-C02F-4A2F-90C2-6133D9B9D610}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BD8AE193-C02F-4A2F-90C2-6133D9B9D610}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -47,5 +55,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{107BD309-3872-47FD-B814-6C75D65EA8FE} = {CCD222FE-847D-4651-A9E6-B60B73678B9D}
 		{CD762E2C-65BE-456E-938A-52840E960A8B} = {CCD222FE-847D-4651-A9E6-B60B73678B9D}
+		{BD8AE193-C02F-4A2F-90C2-6133D9B9D610} = {5BDBD75E-0017-4B08-BF12-079AB713F662}
 	EndGlobalSection
 EndGlobal
