@@ -27,12 +27,22 @@ public sealed class Check12_TlsGost : ICheck
 
             using var sslStream = new SslStream(tcp.GetStream(), leaveInnerStreamOpen: false);
 
+            X509Certificate2? serverCert = null;
+            SslPolicyErrors policyErrors = SslPolicyErrors.None;
+
             var options = new SslClientAuthenticationOptions
             {
                 TargetHost = Host,
                 EnabledSslProtocols = System.Security.Authentication.SslProtocols.Tls12,
-                // Валидация сертификата — ручная (спайк), для тестирования согласования набора
-                RemoteCertificateValidationCallback = (_, _, _, _) => true
+                // Рукопожатие пропускаем всегда (ГОСТ-цепочка может не проходить стандартную
+                // валидацию .NET), но фиксируем сертификат и ошибки политики, чтобы оценить
+                // подлинность узла отдельно после рукопожатия.
+                RemoteCertificateValidationCallback = (_, cert, _, errors) =>
+                {
+                    policyErrors = errors;
+                    if (cert != null) serverCert = new X509Certificate2(cert);
+                    return true;
+                }
             };
 
             await sslStream.AuthenticateAsClientAsync(options, ct).ConfigureAwait(false);
@@ -41,24 +51,36 @@ public sealed class Check12_TlsGost : ICheck
             var cipherInt = (int)cipher;
             var isGost = cipherInt is 0xFF85 or 0xFF86 or 0x0081 or 0x0082 or 0x0083 or 0x0084 or 0xC100 or 0xC101;
 
+            // Признак подмены сертификата прокси/DLP — несовпадение имени узла.
+            var hostMismatch = policyErrors.HasFlag(SslPolicyErrors.RemoteCertificateNameMismatch);
+            var chainError = policyErrors.HasFlag(SslPolicyErrors.RemoteCertificateChainErrors);
+
             var details = new Dictionary<string, string>
             {
                 ["CipherSuiteHex"] = $"0x{cipherInt:X4}",
                 ["CipherSuiteName"] = cipher.ToString(),
-                ["IsGost"] = isGost.ToString()
+                ["IsGost"] = isGost.ToString(),
+                ["HostNameMismatch"] = hostMismatch.ToString(),
+                ["ChainError"] = chainError.ToString()
             };
 
-            if (sslStream.RemoteCertificate is X509Certificate remote)
+            if (serverCert is X509Certificate2 x)
             {
-                var x = new X509Certificate2(remote);
                 details["Subject"] = x.Subject;
                 details["Issuer"] = x.Issuer;
                 details["NotAfter"] = x.NotAfter.ToString("yyyy-MM-dd");
+                details["Thumbprint"] = x.Thumbprint ?? string.Empty;
+                x.Dispose();
             }
 
             CheckStatus status;
             string msg;
-            if (isGost)
+            if (hostMismatch)
+            {
+                status = CheckStatus.Fail;
+                msg = "Сертификат сервера не соответствует узлу — возможна подмена прокси/DLP";
+            }
+            else if (isGost)
             {
                 status = CheckStatus.Success;
                 msg = $"ГОСТ-шифронабор согласован: 0x{cipherInt:X4}";
