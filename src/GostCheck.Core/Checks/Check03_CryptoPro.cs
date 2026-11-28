@@ -40,15 +40,11 @@ public sealed class Check03_CryptoPro : ICheck
 
     public static string? GetCspVersion()
     {
-        var uninstallKeys = new[]
+        foreach (var hive in new[] { RegistryHive.LocalMachine, RegistryHive.CurrentUser })
+        foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
         {
-            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
-            @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
-        };
-        foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
-        foreach (var sub in uninstallKeys)
-        {
-            using var key = root.OpenSubKey(sub);
+            using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+            using var key = baseKey.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
             if (key == null) continue;
             foreach (var name in key.GetSubKeyNames())
             {
@@ -63,15 +59,11 @@ public sealed class Check03_CryptoPro : ICheck
 
     private static bool IsVipNetInstalled()
     {
-        var uninstallKeys = new[]
+        foreach (var hive in new[] { RegistryHive.LocalMachine, RegistryHive.CurrentUser })
+        foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
         {
-            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
-            @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
-        };
-        foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
-        foreach (var sub in uninstallKeys)
-        {
-            using var key = root.OpenSubKey(sub);
+            using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+            using var key = baseKey.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
             if (key == null) continue;
             foreach (var name in key.GetSubKeyNames())
             {
