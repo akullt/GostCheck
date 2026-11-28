@@ -81,5 +81,14 @@ catch (Exception ex)
 }
 
 Console.WriteLine();
-Console.WriteLine("Готово. Нажмите любую клавишу...");
-Console.ReadKey();
+// При перенаправленном вводе (скрипт, CI) консоли нет — ReadKey бросит исключение,
+// поэтому в этом случае завершаемся сразу.
+if (Console.IsInputRedirected)
+{
+    Console.WriteLine("Готово.");
+}
+else
+{
+    Console.WriteLine("Готово. Нажмите любую клавишу...");
+    Console.ReadKey();
+}
