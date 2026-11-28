@@ -9,6 +9,13 @@ namespace GostCheck.Tests;
 public class ProxyTests
 {
     [Fact]
+    public void SecretCleaner_EncodeCredentials_ReturnsBasicAuthToken()
+    {
+        string token = Encoding.ASCII.GetString(SecretCleaner.EncodeCredentials("user", "secret"));
+        Assert.Equal(Convert.ToBase64String(Encoding.ASCII.GetBytes("user:secret")), token);
+    }
+
+    [Fact]
     public async Task ProxyConnector_SendsHttpConnectWhenProxyConfigured()
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);

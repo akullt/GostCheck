@@ -128,6 +128,11 @@ internal sealed class MainForm : ChromeForm
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         _testingTab.Cancel();
+
+        // Конфиденциальные данные (параметры прокси, логин и пароль) не
+        // сохраняются на диск и обнуляются в памяти при закрытии окна.
+        _proxyTab.Clear();
+
         base.OnFormClosing(e);
     }
 

@@ -21,13 +21,17 @@ public sealed class ProxySettings
         && !string.IsNullOrWhiteSpace(Host)
         && Port is > 0 and < 65536;
 
-    /// <summary>Сброс параметров (вызывается при закрытии приложения).</summary>
+    /// <summary>Сброс параметров с обнулением копий секретов в памяти.</summary>
     public void Clear()
     {
+        SecretCleaner.Zero(Host);
+        SecretCleaner.Zero(User);
+        SecretCleaner.Zero(Password);
+
         Enabled = false;
         Host = string.Empty;
-        Password = string.Empty;
         User = string.Empty;
+        Password = string.Empty;
         Port = 8080;
     }
 }

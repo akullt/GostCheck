@@ -56,14 +56,29 @@ public static class ProxyConnector
             request.Append("Host: ").Append(host).Append(':').Append(port).Append("\r\n");
             if (!string.IsNullOrEmpty(proxy!.User))
             {
-                string credentials = Convert.ToBase64String(
-                    Encoding.ASCII.GetBytes(proxy.User + ":" + proxy.Password));
-                request.Append("Proxy-Authorization: Basic ").Append(credentials).Append("\r\n");
+                byte[] credentials = SecretCleaner.EncodeCredentials(proxy.User, proxy.Password);
+                try
+                {
+                    request.Append("Proxy-Authorization: Basic ")
+                        .Append(Encoding.ASCII.GetString(credentials)).Append("\r\n");
+                }
+                finally
+                {
+                    System.Security.Cryptography.CryptographicOperations.ZeroMemory(credentials);
+                }
             }
             request.Append("\r\n");
 
             byte[] requestBytes = Encoding.ASCII.GetBytes(request.ToString());
-            await WithTimeoutAsync(stream.WriteAsync(requestBytes, ct).AsTask(), timeout, ct).ConfigureAwait(false);
+            try
+            {
+                await WithTimeoutAsync(stream.WriteAsync(requestBytes, ct).AsTask(), timeout, ct)
+                    .ConfigureAwait(false);
+            }
+            finally
+            {
+                System.Security.Cryptography.CryptographicOperations.ZeroMemory(requestBytes);
+            }
 
             string response = await ReadHeadersAsync(stream, timeout, ct).ConfigureAwait(false);
             string status = response.Split('\n')[0].Trim();
