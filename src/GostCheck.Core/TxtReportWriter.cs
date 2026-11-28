@@ -40,6 +40,16 @@ namespace GostCheck.Core
                 {
                     sb.AppendLine("    Сообщение: " + result.Message);
                 }
+
+                // Диагностические детали выводятся только в отчёт (в UI — лишь статус).
+                if (result != null && result.Details.Count > 0)
+                {
+                    foreach (var kv in result.Details)
+                    {
+                        if (string.IsNullOrWhiteSpace(kv.Value)) continue;
+                        sb.AppendLine("    " + kv.Key + ": " + kv.Value);
+                    }
+                }
                 sb.AppendLine();
             }
 
