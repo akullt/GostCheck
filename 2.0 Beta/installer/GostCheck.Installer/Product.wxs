@@ -82,7 +82,7 @@
     <StandardDirectory Id="DesktopFolder">
       <Component Id="DesktopShortcut" Guid="*">
         <Shortcut Id="DesktopApp"
-                  Name="Тест шифрованного канала TLS ГОСТ"
+                  Name="Тест и настройка шифрованного канала TLS ГОСТ"
                   Target="[INSTALLFOLDER]GostCheck.App.exe"
                   Icon="PsbLogoIcon" IconIndex="0"
                   WorkingDirectory="INSTALLFOLDER" />

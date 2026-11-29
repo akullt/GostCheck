@@ -12,7 +12,7 @@ internal sealed class ConsentForm : ChromeForm
     public ConsentForm()
     {
         TitleText = "Разрешение на диагностику рабочего места";
-        ClientSize = new Size(470, 336);
+        ClientSize = new Size(470, 356);
         ShowInTaskbar = false;
         MaximizeBox = false;
         MinimizeBox = false;
@@ -30,7 +30,7 @@ internal sealed class ConsentForm : ChromeForm
             BackColor = Color.Transparent,
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 96f));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 116f));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 104f));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
@@ -76,11 +76,11 @@ internal sealed class ConsentForm : ChromeForm
     {
         var box = CreateTextBlock();
         AppendNormal(box, "Программа ");
-        AppendBold(box, "«Тест шифрованного канала TLS ГОСТ»");
+        AppendBold(box, "«Тест и настройка шифрованного канала TLS ГОСТ (версия 2.0 beta)»");
         AppendNormal(box,
-            " выполнит проверку установленного криптографического ПО, расширения Рутокен, " +
-            "корневых сертификатов, ключевого носителя Рутокен и сетевого соединения TLS-ГОСТ " +
-            "(порт 9443) с узлом ПАО «Банк ПСБ».");
+            " выполнит диагностику и настройку рабочего места: проверит криптографическое ПО, " +
+            "расширение и токен Рутокен, сертификаты и соединение TLS ГОСТ (порт 9443) " +
+            "с узлом ПАО «Банк ПСБ».");
         return box;
     }
 

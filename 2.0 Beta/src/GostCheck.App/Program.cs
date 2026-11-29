@@ -3,7 +3,7 @@ using GostCheck.App.Forms;
 namespace GostCheck.App;
 
 /// <summary>
-/// Точка входа GUI-версии утилиты «Тест шифрованного канала TLS ГОСТ»:
+/// Точка входа GUI-версии утилиты «Тест и настройка шифрованного канала TLS ГОСТ»:
 /// стартовое окно согласия, затем главное окно с результатами диагностики.
 /// </summary>
 internal static class Program
