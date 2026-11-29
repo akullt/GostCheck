@@ -21,8 +21,7 @@ public sealed class ConfigureYandexBrowserAction : SetupActionBase
             "Yandex", "YandexBrowser", "User Data");
 
         var running = Process.GetProcesses()
-            .Where(p => p.ProcessName.Contains("Yandex", StringComparison.OrdinalIgnoreCase)
-                     || p.ProcessName.Equals("browser", StringComparison.OrdinalIgnoreCase))
+            .Where(IsYandexBrowserProcess)
             .Select(p => p.ProcessName)
             .Distinct()
             .ToList();
@@ -90,6 +89,22 @@ public sealed class ConfigureYandexBrowserAction : SetupActionBase
             report("Выполнен откат изменений");
             return Task.FromResult(ActionResult.Fail(
                 "Не удалось изменить настройки браузера, изменения откачены: " + ex.Message));
+        }
+    }
+
+    private static bool IsYandexBrowserProcess(Process process)
+    {
+        try
+        {
+            // Яндекс.Диск и другие продукты тоже содержат "Yandex" в имени —
+            // проверяем именно путь исполняемого файла браузера.
+            string? path = process.MainModule?.FileName;
+            return !string.IsNullOrEmpty(path)
+                && path.Contains("YandexBrowser", StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
         }
     }
 }
