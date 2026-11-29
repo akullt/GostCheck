@@ -14,8 +14,8 @@ public sealed class InstallYandexBrowserAction : SetupActionBase
     private const string DownloadUrl = "https://browser.yandex.ru/download/";
 
     public InstallYandexBrowserAction(ActionDefinition definition, ActionJournal journal,
-        ProxySettings? proxy)
-        : base(definition.Name, definition.RelatedCheckNumber, journal, proxy)
+        ProxySettings? proxy, AdminCredential? credential)
+        : base(definition.Name, definition.RelatedCheckNumber, journal, proxy, credential)
     {
     }
 
@@ -96,7 +96,15 @@ public sealed class InstallYandexBrowserAction : SetupActionBase
         return (status.Equals("Valid", StringComparison.OrdinalIgnoreCase), status);
     }
 
-    private static async Task<bool> InstallAsync(string file, CancellationToken ct)
+    private async Task<bool> InstallAsync(string file, CancellationToken ct)
+    {
+        if (Credential != null)
+            return await Elevation.RunAsync(Credential, () => InstallCoreAsync(file, ct))
+                .ConfigureAwait(false);
+        return await InstallCoreAsync(file, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<bool> InstallCoreAsync(string file, CancellationToken ct)
     {
         var psi = new ProcessStartInfo(file)
         {

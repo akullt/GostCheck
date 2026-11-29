@@ -13,8 +13,8 @@ public sealed class InstallRutokenPluginAction : SetupActionBase
         "https://corporate.psbank.ru/login/documentation?categoryId=7";
 
     public InstallRutokenPluginAction(ActionDefinition definition, ActionJournal journal,
-        ProxySettings? proxy)
-        : base(definition.Name, definition.RelatedCheckNumber, journal, proxy)
+        ProxySettings? proxy, AdminCredential? credential)
+        : base(definition.Name, definition.RelatedCheckNumber, journal, proxy, credential)
     {
     }
 
@@ -50,6 +50,17 @@ public sealed class InstallRutokenPluginAction : SetupActionBase
             return ActionResult.Fail("Подпись установщика не действительна: " + signature.Status);
 
         report("Подпись действительна. Установка...");
+        int code = Credential == null
+            ? await RunInstallerCoreAsync(file, ct).ConfigureAwait(false)
+            : await Elevation.RunAsync(Credential, () => RunInstallerCoreAsync(file, ct))
+                .ConfigureAwait(false);
+        return code == 0
+            ? ActionResult.Ok("Рутокен Плагин установлен")
+            : ActionResult.Fail("Установщик завершился с кодом " + code);
+    }
+
+    private static async Task<int> RunInstallerCoreAsync(string file, CancellationToken ct)
+    {
         var psi = new ProcessStartInfo(file)
         {
             UseShellExecute = false,
@@ -62,12 +73,10 @@ public sealed class InstallRutokenPluginAction : SetupActionBase
         if (completed != wait)
         {
             try { process.Kill(entireProcessTree: true); } catch { }
-            return ActionResult.Fail("Установка превысила таймаут");
+            return -1;
         }
         await wait.ConfigureAwait(false);
-        return process.ExitCode == 0
-            ? ActionResult.Ok("Рутокен Плагин установлен")
-            : ActionResult.Fail("Установщик завершился с кодом " + process.ExitCode);
+        return process.ExitCode;
     }
 }
 

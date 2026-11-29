@@ -30,23 +30,24 @@ public static class SetupActionCatalog
     };
 
     public static ISetupAction Create(ActionDefinition definition, ActionJournal journal,
-        ProxySettings? proxy = null)
+        ProxySettings? proxy = null, AdminCredential? credential = null)
         => definition.Id switch
         {
             "cryptopro" => new OpenUrlAction(definition, journal),
-            "install-browser" => new InstallYandexBrowserAction(definition, journal, proxy),
+            "install-browser" => new InstallYandexBrowserAction(definition, journal, proxy, credential),
             "configure-browser" => new ConfigureYandexBrowserAction(definition, journal),
-            "rutoken-plugin" => new InstallRutokenPluginAction(definition, journal, proxy),
+            "rutoken-plugin" => new InstallRutokenPluginAction(definition, journal, proxy, credential),
             "rutoken-extension" => new InstallRutokenExtensionAction(definition, journal, proxy),
             "root-certs" => new InstallRootCertificatesAction(definition, journal, proxy),
             "crl" => new InstallCrlAction(definition, journal, proxy),
-            _ => new PendingSetupAction(definition, journal, proxy),
+            _ => new PendingSetupAction(definition, journal, proxy, credential),
         };
 
     private sealed class PendingSetupAction : SetupActionBase
     {
-        public PendingSetupAction(ActionDefinition definition, ActionJournal journal, ProxySettings? proxy)
-            : base(definition.Name, definition.RelatedCheckNumber, journal, proxy)
+        public PendingSetupAction(ActionDefinition definition, ActionJournal journal,
+            ProxySettings? proxy, AdminCredential? credential)
+            : base(definition.Name, definition.RelatedCheckNumber, journal, proxy, credential)
         {
         }
 

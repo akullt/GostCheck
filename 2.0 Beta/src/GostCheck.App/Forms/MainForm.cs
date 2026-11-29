@@ -138,6 +138,7 @@ internal sealed class MainForm : ChromeForm
         // Конфиденциальные данные (параметры прокси, логин и пароль) не
         // сохраняются на диск и обнуляются в памяти при закрытии окна.
         _proxyTab.Clear();
+        _settingsTab.ClearSecrets();
 
         base.OnFormClosing(e);
     }
