@@ -2,31 +2,59 @@ using GostCheck.Diagnostics;
 
 namespace GostCheck.Setup.Actions;
 
-/// <summary>Описание кнопки вкладки «Настройка».</summary>
-public sealed record ActionDefinition(string Id, string Name, int RelatedCheckNumber, string ToolTip);
+/// <summary>Пиктограмма кнопки вкладки «Настройка».</summary>
+public enum SetupIcon
+{
+    Browser,
+    Settings,
+    Shield,
+    Driver,
+    Plugin,
+    Extension,
+    Certificate,
+    Crl,
+}
 
-/// <summary>
-/// Каталог действий. Пока возвращает заглушки; конкретные реализации добавляются
-/// на последующих шагах этапа 2–3 плана.
-/// </summary>
+/// <summary>Описание кнопки вкладки «Настройка».</summary>
+public sealed record ActionDefinition(
+    string Id,
+    string Name,
+    string ShortName,
+    string Group,
+    SetupIcon Icon,
+    int RelatedCheckNumber,
+    string ToolTip,
+    bool RequiresConfirmation);
+
+/// <summary>Каталог действий настройки.</summary>
 public static class SetupActionCatalog
 {
     public static readonly IReadOnlyList<ActionDefinition> Definitions = new[]
     {
-        new ActionDefinition("install-browser", "Установить Яндекс браузер", 1,
-            "Скачать последнюю версию с официального сайта и установить для пользователя"),
-        new ActionDefinition("configure-browser", "Настроить Яндекс браузер", 2,
-            "Включить TLS/ГОСТ и расширение «Адаптер Рутокен Плагин»"),
-        new ActionDefinition("cryptopro", "КриптоПро", 3,
-            "Открыть страницу загрузки КриптоПро CSP"),
-        new ActionDefinition("rutoken-plugin", "Рутокен Плагин", 5,
-            "Скачать и установить Рутокен Плагин 4.12.2.0 с сайта ДБО"),
-        new ActionDefinition("rutoken-extension", "Расширение Адаптер Рутокен", 6,
-            "Установить расширение версии 1.1.0.0 в Яндекс Браузер"),
-        new ActionDefinition("root-certs", "Корневые сертификаты", 8,
-            "Установить корневые сертификаты УЦ в доверенные корневые центры пользователя"),
-        new ActionDefinition("crl", "СОС/CRL", 9,
-            "Добавить CRL из проверки №9 в промежуточные центры пользователя"),
+        new ActionDefinition("install-browser", "Установить Яндекс браузер", "Яндекс Браузер",
+            "Браузер", SetupIcon.Browser, 1,
+            "Скачать последнюю версию с официального сайта Яндекса и установить для пользователя", true),
+        new ActionDefinition("configure-browser", "Настроить Яндекс браузер", "Настроить браузер",
+            "Браузер", SetupIcon.Settings, 2,
+            "Включить TLS/ГОСТ и расширение «Адаптер Рутокен Плагин» (с резервной копией)", true),
+        new ActionDefinition("cryptopro", "КриптоПро", "КриптоПро",
+            "Криптография и токен", SetupIcon.Shield, 3,
+            "Открыть страницу загрузки КриптоПро CSP", false),
+        new ActionDefinition("rutoken-drivers", "Установить драйверы Рутокен", "Драйверы Рутокен",
+            "Криптография и токен", SetupIcon.Driver, 7,
+            "Скачать и установить драйверы Рутокен ЭЦП 3.0 с сайта ДБО", true),
+        new ActionDefinition("rutoken-plugin", "Рутокен Плагин", "Рутокен Плагин",
+            "Криптография и токен", SetupIcon.Plugin, 5,
+            "Скачать и установить Рутокен Плагин 4.12.2.0 с сайта ДБО", true),
+        new ActionDefinition("rutoken-extension", "Расширение Адаптер Рутокен", "Расширение Рутокен",
+            "Криптография и токен", SetupIcon.Extension, 6,
+            "Установить расширение версии 1.1.0.0 из CRX в Яндекс Браузер", true),
+        new ActionDefinition("root-certs", "Корневые сертификаты", "Корневые сертификаты",
+            "Сертификаты и сеть", SetupIcon.Certificate, 8,
+            "Установить корневые сертификаты УЦ в доверенные корневые центры пользователя", true),
+        new ActionDefinition("crl", "СОС/CRL", "СОС/CRL",
+            "Сертификаты и сеть", SetupIcon.Crl, 9,
+            "Добавить CRL из проверки №9 в промежуточные центры пользователя", true),
     };
 
     public static ISetupAction Create(ActionDefinition definition, ActionJournal journal,
@@ -36,6 +64,7 @@ public static class SetupActionCatalog
             "cryptopro" => new OpenUrlAction(definition, journal),
             "install-browser" => new InstallYandexBrowserAction(definition, journal, proxy, credential),
             "configure-browser" => new ConfigureYandexBrowserAction(definition, journal),
+            "rutoken-drivers" => new InstallRutokenDriversAction(definition, journal, proxy, credential),
             "rutoken-plugin" => new InstallRutokenPluginAction(definition, journal, proxy, credential),
             "rutoken-extension" => new InstallRutokenExtensionAction(definition, journal, proxy),
             "root-certs" => new InstallRootCertificatesAction(definition, journal, proxy),

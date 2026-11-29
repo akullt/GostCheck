@@ -8,12 +8,12 @@ namespace GostCheck.Tests;
 public class SetupActionTests
 {
     [Fact]
-    public void Catalog_ContainsSevenUniqueActionsWithValidCheckNumbers()
+    public void Catalog_ContainsEightUniqueActionsWithValidCheckNumbers()
     {
         var definitions = SetupActionCatalog.Definitions;
 
-        Assert.Equal(7, definitions.Count);
-        Assert.Equal(7, definitions.Select(d => d.Id).Distinct().Count());
+        Assert.Equal(8, definitions.Count);
+        Assert.Equal(8, definitions.Select(d => d.Id).Distinct().Count());
         Assert.All(definitions, d =>
         {
             Assert.False(string.IsNullOrWhiteSpace(d.Name));
@@ -31,8 +31,12 @@ public class SetupActionTests
         var cryptopro = SetupActionCatalog.Create(
             SetupActionCatalog.Definitions.Single(d => d.Id == "cryptopro"), journal, proxy);
 
+        var drivers = SetupActionCatalog.Create(
+            SetupActionCatalog.Definitions.Single(d => d.Id == "rutoken-drivers"), journal, proxy);
+
         Assert.IsType<InstallYandexBrowserAction>(browser);
         Assert.IsType<OpenUrlAction>(cryptopro);
+        Assert.IsType<InstallRutokenDriversAction>(drivers);
     }
 
     [Fact]
