@@ -54,6 +54,9 @@
   </Fragment>
 
   <Fragment>
+    <!-- Логотип ПСБ для ярлыков -->
+    <Icon Id="PsbLogoIcon" SourceFile="PsbLogo.ico" />
+
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="UserProgramsFolder" Name="Programs">
         <Directory Id="INSTALLFOLDER" Name="GostCheck" />
@@ -66,6 +69,7 @@
           <Shortcut Id="StartMenuApp"
                     Name="Тест шифрованного канала TLS ГОСТ"
                     Target="[INSTALLFOLDER]GostCheck.App.exe"
+                    Icon="PsbLogoIcon" IconIndex="0"
                     WorkingDirectory="INSTALLFOLDER" />
           <RegistryValue Root="HKCU" Key="Software\GostCheck" Name="StartMenuShortcut"
                          Type="integer" Value="1" KeyPath="yes" />
@@ -80,6 +84,7 @@
         <Shortcut Id="DesktopApp"
                   Name="Тест шифрованного канала TLS ГОСТ"
                   Target="[INSTALLFOLDER]GostCheck.App.exe"
+                  Icon="PsbLogoIcon" IconIndex="0"
                   WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKCU" Key="Software\GostCheck" Name="DesktopShortcut"
                        Type="integer" Value="1" KeyPath="yes" />
