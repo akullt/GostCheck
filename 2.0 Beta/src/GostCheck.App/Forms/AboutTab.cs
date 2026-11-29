@@ -33,7 +33,7 @@ internal sealed class AboutTab : UserControl
             "допускается использование без ограничений. Внесение изменений в код и создание производных " +
             "версий разрешаются исключительно по согласованию с разработчиком (Кулачинским А. В.)",
             Theme.HighlightBackground), 0, 2);
-        root.Controls.Add(BuildBox(
+        root.Controls.Add(BuildPrivacyBox(
             "Конфиденциальность: программа не передаёт данные в сеть, удаляет при закрытии конфиденциальную " +
             "информацию, которую предоставил пользователь, а файл отчёта (.txt) записывает на диск только " +
             "после нажатия кнопки «Печать»",
@@ -49,7 +49,7 @@ internal sealed class AboutTab : UserControl
         {
             Dock = DockStyle.Top,
             Height = 26,
-            Text = "Тест шифрованного канала TLS ГОСТ (версия 1.0)",
+            Text = "Тест и настройка шифрованного канала TLS ГОСТ (версия 2.0 beta)",
             Font = Theme.SectionHeader,
             ForeColor = Theme.Indigo,
             AutoSize = false,
@@ -80,12 +80,14 @@ internal sealed class AboutTab : UserControl
 
         columns.Controls.Add(BuildTextBlock(
             "Назначение\n" +
-            "Автономная портативная утилита для экспресс-диагностики рабочего места клиента перед работой " +
-            "в системе ДБО «PSB Corporate» по защищённому каналу TLS-ГОСТ (применяется исключительно " +
-            "на порту 9443).\n\n" +
+            "Автономная утилита для диагностики и настройки рабочего места клиента ДБО «PSB Corporate» " +
+            "по каналу TLS ГОСТ (порт 9443).\n\n" +
+            "Выполняет 14 проверок и предлагает 8 действий по устранению несоответствий: браузер и " +
+            "TLS/ГОСТ, КриптоПро CSP, драйверы/плагин/расширение Рутокен, сертификаты и CRL. " +
+            "Есть прокси, права администратора и текстовый отчёт.\n\n" +
             "Разработчик и заказчик\n" +
             "Автор (разработчик): Кулачинский Алексей Витальевич\n" +
-            "Заказчик: ПАО «Банк ПСБ» (утилита разработана специально для клиентов Банка)"), 0, 0);
+            "Заказчик: ПАО «Банк ПСБ»"), 0, 0);
 
         columns.Controls.Add(BuildTextBlock(
             "Контакты поддержки Банка и ДБО\n" +
@@ -125,6 +127,49 @@ internal sealed class AboutTab : UserControl
             AutoSize = false,
             UseCompatibleTextRendering = true,
         });
+        return box;
+    }
+
+    /// <summary>Блок конфиденциальности со значком замочка перед текстом.</summary>
+    private static Panel BuildPrivacyBox(string text, Color background)
+    {
+        var box = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = background,
+            Padding = new Padding(10, 6, 10, 6),
+        };
+        var table = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = Color.Transparent,
+        };
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 24));
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        table.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+        var lockIcon = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
+        lockIcon.Paint += (_, e) =>
+        {
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var pen = new Pen(Theme.Indigo, 1.6f);
+            e.Graphics.DrawArc(pen, 5, 3, 10, 12, 180, 180);
+            e.Graphics.DrawRectangle(pen, 3, 8, 14, 10);
+        };
+        table.Controls.Add(lockIcon, 0, 0);
+        table.Controls.Add(new Label
+        {
+            Dock = DockStyle.Fill,
+            Text = text,
+            Font = Theme.Small,
+            ForeColor = Theme.TextMain,
+            AutoSize = false,
+            UseCompatibleTextRendering = true,
+            BackColor = Color.Transparent,
+        }, 1, 0);
+        box.Controls.Add(table);
         return box;
     }
 }
