@@ -10,12 +10,17 @@ public abstract class SetupActionBase : ISetupAction
 {
     private readonly ActionJournal _journal;
 
-    protected SetupActionBase(string name, int relatedCheckNumber, ActionJournal journal)
+    protected SetupActionBase(string name, int relatedCheckNumber, ActionJournal journal,
+        ProxySettings? proxy = null)
     {
         Name = name;
         RelatedCheckNumber = relatedCheckNumber;
         _journal = journal;
+        Proxy = proxy;
     }
+
+    /// <summary>Настройки прокси, общие с проверками.</summary>
+    protected ProxySettings? Proxy { get; }
 
     public string Name { get; }
 

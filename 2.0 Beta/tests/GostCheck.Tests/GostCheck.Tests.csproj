@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\GostCheck.Diagnostics\GostCheck.Diagnostics.csproj" />
+    <ProjectReference Include="..\..\src\GostCheck.Setup.Actions\GostCheck.Setup.Actions.csproj" />
   </ItemGroup>
 </Project>

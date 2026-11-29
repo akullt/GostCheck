@@ -1,4 +1,5 @@
 using GostCheck.App.Controls;
+using GostCheck.Diagnostics;
 using GostCheck.Setup.Actions;
 
 namespace GostCheck.App.Forms;
@@ -17,7 +18,7 @@ internal sealed class SettingsTab : UserControl
     private readonly Label _lastResult;
     private bool _busy;
 
-    public SettingsTab(ActionJournal journal)
+    public SettingsTab(ActionJournal journal, ProxySettings proxy)
     {
         _journal = journal;
         Dock = DockStyle.Fill;
@@ -40,7 +41,7 @@ internal sealed class SettingsTab : UserControl
         for (int i = 0; i < SetupActionCatalog.Definitions.Count; i++)
         {
             var definition = SetupActionCatalog.Definitions[i];
-            var action = SetupActionCatalog.Create(definition, _journal);
+            var action = SetupActionCatalog.Create(definition, _journal, proxy);
             _actions[definition.Id] = action;
 
             var button = new UiButton(i == 0 ? ButtonKind.Primary : ButtonKind.Secondary, definition.Name)

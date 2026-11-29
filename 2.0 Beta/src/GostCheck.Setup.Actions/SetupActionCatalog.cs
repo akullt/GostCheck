@@ -1,3 +1,5 @@
+using GostCheck.Diagnostics;
+
 namespace GostCheck.Setup.Actions;
 
 /// <summary>Описание кнопки вкладки «Настройка».</summary>
@@ -27,13 +29,19 @@ public static class SetupActionCatalog
             "Добавить CRL из проверки №9 в промежуточные центры пользователя"),
     };
 
-    public static ISetupAction Create(ActionDefinition definition, ActionJournal journal)
-        => new PendingSetupAction(definition, journal);
+    public static ISetupAction Create(ActionDefinition definition, ActionJournal journal,
+        ProxySettings? proxy = null)
+        => definition.Id switch
+        {
+            "cryptopro" => new OpenUrlAction(definition, journal),
+            "install-browser" => new InstallYandexBrowserAction(definition, journal, proxy),
+            _ => new PendingSetupAction(definition, journal, proxy),
+        };
 
     private sealed class PendingSetupAction : SetupActionBase
     {
-        public PendingSetupAction(ActionDefinition definition, ActionJournal journal)
-            : base(definition.Name, definition.RelatedCheckNumber, journal)
+        public PendingSetupAction(ActionDefinition definition, ActionJournal journal, ProxySettings? proxy)
+            : base(definition.Name, definition.RelatedCheckNumber, journal, proxy)
         {
         }
 
