@@ -137,7 +137,9 @@ internal sealed class SettingsTab : UserControl
             Font = Theme.Small,
             ForeColor = Theme.TextMain,
             AutoSize = false,
+            TextAlign = ContentAlignment.TopLeft,
             UseCompatibleTextRendering = true,
+            Padding = new Padding(0, 2, 0, 0),
         };
         _progress = new ProgressBar
         {
@@ -188,9 +190,9 @@ internal sealed class SettingsTab : UserControl
             BackColor = Theme.ButtonBarBackground,
             Padding = new Padding(12, 4, 12, 4),
         };
-        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 20));
-        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
-        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 10));
+        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
+        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
+        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 8));
         resultGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
         resultGrid.Controls.Add(_status, 0, 0);
         resultGrid.Controls.Add(_result, 0, 1);
@@ -365,7 +367,7 @@ internal sealed class SettingsTab : UserControl
     private void SetResult(string text)
     {
         _resultTip.SetToolTip(_result, text);
-        _result.Text = text.Length > 110 ? text.Substring(0, 107) + "…" : text;
+        _result.Text = text;
     }
 
     private void SetButtonsEnabled(bool enabled)
