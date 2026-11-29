@@ -40,7 +40,8 @@ public static class SetupActionCatalog
             "Включить TLS/ГОСТ и расширение «Адаптер Рутокен Плагин» (с резервной копией)", true),
         new ActionDefinition("cryptopro", "КриптоПро", "КриптоПро",
             "Криптография и токен", SetupIcon.Shield, 3,
-            "Открыть страницу загрузки КриптоПро CSP", false, ExcludeFromRecommendation: true),
+            "Скачать и тихо установить КриптоПро CSP 5.0.13000 (R3) без личного кабинета",
+            false, ExcludeFromRecommendation: true),
         new ActionDefinition("rutoken-drivers", "Установить драйверы Рутокен", "Драйверы Рутокен",
             "Криптография и токен", SetupIcon.Driver, 7,
             "Скачать и установить драйверы Рутокен ЭЦП 3.0 с сайта производителя", true,
@@ -63,7 +64,7 @@ public static class SetupActionCatalog
         ProxySettings? proxy = null, AdminCredential? credential = null)
         => definition.Id switch
         {
-            "cryptopro" => new OpenUrlAction(definition, journal),
+            "cryptopro" => new InstallCryptoProAction(definition, journal, proxy, credential),
             "install-browser" => new InstallYandexBrowserAction(definition, journal, proxy, credential),
             "configure-browser" => new ConfigureYandexBrowserAction(definition, journal),
             "rutoken-drivers" => new InstallRutokenDriversAction(definition, journal, proxy, credential),

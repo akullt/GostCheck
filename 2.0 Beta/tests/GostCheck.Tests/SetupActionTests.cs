@@ -35,7 +35,7 @@ public class SetupActionTests
             SetupActionCatalog.Definitions.Single(d => d.Id == "rutoken-drivers"), journal, proxy);
 
         Assert.IsType<InstallYandexBrowserAction>(browser);
-        Assert.IsType<OpenUrlAction>(cryptopro);
+        Assert.IsType<InstallCryptoProAction>(cryptopro);
         Assert.IsType<InstallRutokenDriversAction>(drivers);
     }
 
@@ -77,6 +77,38 @@ public class SetupActionTests
         Assert.Equal(1, entry["state"]!.GetValue<int>());
         Assert.Null(entry["disable_reasons"]);
         Assert.Equal("p", entry["path"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void CryptoProInstaller_UsesFullySilentArguments()
+    {
+        var args = InstallCryptoProAction.BuildArguments(@"C:\Temp\csp-install.log");
+
+        Assert.Equal("-gm2", args[0]);
+        Assert.Contains("-silent", args);
+        Assert.Contains("-noreboot", args);
+        Assert.Contains("-nodlg", args);
+        int index = args.ToList().IndexOf("-args");
+        Assert.True(index >= 0);
+        string msiexec = args[index + 1];
+        Assert.Contains("/qn /norestart KCLEVEL=1", msiexec);
+        Assert.Contains(@"C:\Temp\csp-install.log", msiexec);
+    }
+
+    [Fact]
+    public void CryptoProDownload_ReadsVendorHeaders()
+    {
+        string file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, "HTTP/1.1 200 OK\r\nVersion: 5.0.13000\r\nMD5: abc123\r\n\r\n");
+            Assert.Equal("5.0.13000", InstallCryptoProAction.ReadHeader(file, "version"));
+            Assert.Equal("abc123", InstallCryptoProAction.ReadHeader(file, "MD5"));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     [Fact]
