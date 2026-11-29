@@ -9,9 +9,9 @@ namespace GostCheck.App.Forms;
 /// </summary>
 internal sealed class TestingTab : UserControl
 {
-    // Порядок отображения диодов соответствует прототипу: пункт 6 ТЗ разбит
-    // на 6.1–6.3, поэтому внутренние номера 13 и 14 идут сразу после 6.
-    private static readonly int[] DisplayOrder = { 1, 2, 3, 4, 5, 6, 13, 14, 7, 8, 9, 10, 11, 12 };
+    // Диоды пронумерованы по Internal Number проверок: 1..14.
+    private static readonly int[] DisplayOrder =
+        { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 };
 
     private static readonly Dictionary<int, string> Labels = new()
     {
@@ -136,7 +136,7 @@ internal sealed class TestingTab : UserControl
         for (int i = 0; i < DisplayOrder.Length; i++)
         {
             int number = DisplayOrder[i];
-            var led = new CheckLed($"{Code(number)} {Labels[number]}");
+            var led = new CheckLed($"{number:D2}. {Labels[number]}");
             _leds.Add(number, led);
             grid.Controls.Add(led, i / 7, i % 7);
             // Валидация соответствия номера реальной проверке.
@@ -289,12 +289,4 @@ internal sealed class TestingTab : UserControl
         }
         return false;
     }
-
-    private static string Code(int number) => number switch
-    {
-        6 => "6.1",
-        13 => "6.2",
-        14 => "6.3",
-        _ => number.ToString(),
-    };
 }

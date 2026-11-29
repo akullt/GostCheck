@@ -40,7 +40,7 @@ internal sealed class MainForm : ChromeForm
 
     public MainForm() : base(showMinimizeButton: true, showMaximizeButton: true)
     {
-        TitleText = "Тестирование и настройка шифрованного канала TLS ГОСТ";
+        TitleText = "GostCheck 2.0 — тест и настройка TLS ГОСТ";
         MinimumSize = new Size(760, 530);
         StartPosition = FormStartPosition.Manual;
 
@@ -55,8 +55,9 @@ internal sealed class MainForm : ChromeForm
         _testingTab = new TestingTab(_proxySettings);
         _testingTab.CloseRequested += (_, _) => Close();
         _testingTab.PrintRequested += (_, _) => PrintReport();
-        _settingsTab = new SettingsTab(_actionJournal, _proxySettings);
-        _settingsTab.RerunRequested += (_, _) => _ = _testingTab.RunAsync();
+        _settingsTab = new SettingsTab(_actionJournal, _proxySettings, () => _testingTab.Results);
+        _settingsTab.SwitchToTestingRequested += (_, _) => SelectTab(0);
+        _settingsTab.PrintReportRequested += (_, _) => PrintReport();
         _proxyTab = new ProxyTab(_proxySettings);
         _aboutTab = new AboutTab();
 
