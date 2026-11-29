@@ -77,6 +77,8 @@ public sealed class InstallCryptoProAction : SetupActionBase
             return ActionResult.Fail("Подпись дистрибутива не действительна: " + signature.Status);
         report("Подпись CRYPTO-PRO LLC действительна. Тихая установка...");
 
+        if (File.Exists(log)) File.Delete(log);
+
         bool alreadyElevated = new WindowsPrincipal(WindowsIdentity.GetCurrent())
             .IsInRole(WindowsBuiltInRole.Administrator);
 
@@ -101,6 +103,13 @@ public sealed class InstallCryptoProAction : SetupActionBase
                 ". Журнал: " + log);
         }
 
+        // Бутстреппер может показать справку и завершиться с кодом 0, если передан
+        // неподдерживаемый параметр. Настоящая установка всегда пишет лог MSI.
+        if (!File.Exists(log) ||
+            !File.ReadAllText(log).Contains("completed successfully", StringComparison.OrdinalIgnoreCase))
+            return ActionResult.Fail("Установщик не выполнил установку (возможно, показан диалог справки). " +
+                "Проверьте журнал: " + log);
+
         string? installed = Check03_CryptoPro.GetCspVersion();
         report("Проверка установленной версии: " + (installed ?? "не найдена"));
         if (installed == null)
@@ -113,12 +122,13 @@ public sealed class InstallCryptoProAction : SetupActionBase
     /// <summary>Аргументы бутстреппера: распаковка и установка без единого диалога.</summary>
     public static IReadOnlyList<string> BuildArguments(string log) => new[]
     {
-        "-gm2",                 // распаковка без диалога (должен быть первым)
-        "-silent",              // подавить диалоги бутстреппера
-        "-noreboot",            // не перезагружать компьютер
-        "-nodlg",               // не показывать стартовый диалог
+        "-gm2",                  // распаковка без диалога (должен быть первым)
+        "-silent",               // подавить диалоги бутстреппера
+        "-norestart",            // не перезагружать компьютер
+        "-noyandex",             // не устанавливать Яндекс Браузер из состава бандла
         "-lang", "rus",
-        "-args", "/qn /norestart KCLEVEL=1 /L*v \"" + log + "\"",
+        "-cadesargs", "/qn /norestart",
+        "-args", "/qn /norestart KCLEVEL=1 /L*v \\\"" + log + "\\\"",
     };
 
     /// <summary>Чтение заголовка из файла, сохранённого curl через -D.</summary>

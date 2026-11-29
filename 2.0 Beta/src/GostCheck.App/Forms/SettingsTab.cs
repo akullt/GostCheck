@@ -16,7 +16,7 @@ internal sealed class SettingsTab : UserControl
     private readonly Func<IReadOnlyList<CheckResult>?> _resultsProvider;
     private readonly List<ActionButton> _buttons = new();
     private readonly Label _status;
-    private readonly Label _result;
+    private readonly TextBox _result;
     private readonly ToolTip _resultTip = new();
     private readonly ProgressBar _progress;
     private readonly Button _cancel;
@@ -131,15 +131,18 @@ internal sealed class SettingsTab : UserControl
             ForeColor = Theme.TextMuted,
             AutoSize = false,
         };
-        _result = new Label
+        _result = new TextBox
         {
             Text = string.Empty,
             Font = Theme.Small,
             ForeColor = Theme.TextMain,
-            AutoSize = false,
-            TextAlign = ContentAlignment.TopLeft,
-            UseCompatibleTextRendering = true,
-            Padding = new Padding(0, 2, 0, 0),
+            BackColor = Theme.ButtonBarBackground,
+            BorderStyle = BorderStyle.None,
+            ReadOnly = true,
+            Multiline = true,
+            WordWrap = true,
+            ScrollBars = ScrollBars.Vertical,
+            Dock = DockStyle.Fill,
         };
         _progress = new ProgressBar
         {
@@ -184,14 +187,14 @@ internal sealed class SettingsTab : UserControl
         var resultGrid = new TableLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = 130,
+            Height = 150,
             ColumnCount = 1,
             RowCount = 4,
             BackColor = Theme.ButtonBarBackground,
             Padding = new Padding(12, 4, 12, 4),
         };
         resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
-        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
+        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
         resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 8));
         resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
         resultGrid.Controls.Add(_status, 0, 0);

@@ -86,13 +86,16 @@ public class SetupActionTests
 
         Assert.Equal("-gm2", args[0]);
         Assert.Contains("-silent", args);
-        Assert.Contains("-noreboot", args);
-        Assert.Contains("-nodlg", args);
+        Assert.Contains("-norestart", args);
+        Assert.Contains("-noyandex", args);
+        Assert.DoesNotContain("-noreboot", args);
+        Assert.DoesNotContain("-nodlg", args);
+        Assert.Contains("-cadesargs", args);
         int index = args.ToList().IndexOf("-args");
         Assert.True(index >= 0);
         string msiexec = args[index + 1];
         Assert.Contains("/qn /norestart KCLEVEL=1", msiexec);
-        Assert.Contains(@"C:\Temp\csp-install.log", msiexec);
+        Assert.Contains("/L*v \\\"" + @"C:\Temp\csp-install.log" + "\\\"", msiexec);
     }
 
     [Fact]
