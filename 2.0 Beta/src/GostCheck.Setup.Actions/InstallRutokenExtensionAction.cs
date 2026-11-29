@@ -73,10 +73,8 @@ public sealed class InstallRutokenExtensionAction : SetupActionBase
         {
             try { browser.CloseMainWindow(); } catch { }
             await Task.Delay(500).ConfigureAwait(false);
-            foreach (var process in Process.GetProcessesByName("browser"))
-            {
-                try { process.Kill(entireProcessTree: true); } catch { }
-            }
+            // Завершаем только запущенный нами процесс, а не все "browser" в системе.
+            try { if (!browser.HasExited) browser.Kill(entireProcessTree: true); } catch { }
         }
     }
 

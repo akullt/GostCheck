@@ -13,7 +13,7 @@ namespace GostCheck.Diagnostics.Checks
         public bool IsNetwork => false;
 
         // Резервный встроенный эталон из ТЗ: ищем по характерным фрагментам субъекта
-        private static readonly string[] ExpectedFragments =
+        public static readonly string[] ExpectedFragments =
         {
             "Минцифры",
             "Минкомсвязь",
@@ -37,23 +37,27 @@ namespace GostCheck.Diagnostics.Checks
                     using var store = new X509Store(StoreName.Root, location);
                     store.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly);
 
-                    foreach (var cert in store.Certificates)
+                    var certs = store.Certificates;
+                    foreach (var cert in certs)
                     {
-                        string subject = cert.Subject ?? string.Empty;
-
-                        foreach (var fragment in ExpectedFragments)
+                        using (cert)
                         {
-                            if (subject.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0)
+                            string subject = cert.Subject ?? string.Empty;
+
+                            foreach (var fragment in ExpectedFragments)
                             {
-                                if (cert.NotAfter < DateTime.Now)
+                                if (subject.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0)
                                 {
-                                    if (!expired.Contains(subject)) expired.Add(subject);
+                                    if (cert.NotAfter < DateTime.Now)
+                                    {
+                                        if (!expired.Contains(subject)) expired.Add(subject);
+                                    }
+                                    else
+                                    {
+                                        if (!found.Contains(subject)) found.Add(subject);
+                                    }
+                                    break;
                                 }
-                                else
-                                {
-                                    if (!found.Contains(subject)) found.Add(subject);
-                                }
-                                break;
                             }
                         }
                     }
@@ -66,7 +70,8 @@ namespace GostCheck.Diagnostics.Checks
                     error = ex.Message;
                 }
 
-                if (found.Count > 0 || expired.Count > 0) break;
+                // Продолжаем поиск: в другом хранилище может быть действующий корень.
+                if (found.Count > 0) break;
             }
 
             var details = new Dictionary<string, string>();

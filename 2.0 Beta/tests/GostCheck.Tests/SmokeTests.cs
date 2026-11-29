@@ -24,8 +24,12 @@ public class SmokeTests
     [Fact]
     public void AllowedCryptoProVersions_AreCorrect()
     {
-        var check = new Check04_CryptoProVersion();
-        Assert.Equal(4, check.Number);
+        Assert.Equal(4, new Check04_CryptoProVersion().Number);
+        Assert.True(CryptoProVersion.IsSupported("5.0.13000"));
+        Assert.True(CryptoProVersion.IsSupported("5.0.13003"));
+        Assert.True(CryptoProVersion.IsSupported("5.0.13840"));
+        Assert.False(CryptoProVersion.IsSupported("4.0.9000"));
+        Assert.False(CryptoProVersion.IsSupported("5.0.1300"));
     }
 
     [Fact]

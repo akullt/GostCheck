@@ -23,6 +23,14 @@ public sealed class InstallCryptoProAction : SetupActionBase
     internal const string ExpectedSha256 =
         "924F9EFE0EB367F44063284671EF6D5C349B98265264E056AE74FE2795CCC115";
 
+    /// <summary>SHA256 резервной сборки вендора 5.0.13840.</summary>
+    internal const string FallbackSha256 =
+        "B2873BE5AC61EA56254CAC78CBD5819BAFD9876A5147EFA6B84D4EA9E8429681";
+
+    /// <summary>Отпечаток EV-сертификата CRYPTO-PRO LLC.</summary>
+    internal const string ExpectedSignerThumbprint =
+        "EF7CCF3819D7F5B04B11B6875F86130DA4BD99C6";
+
     /// <summary>Резервный публичный endpoint вендора (без регистрации, но последняя сборка).</summary>
     internal const string VendorUrl = "https://cryptopro.ru/products/downloads/getfast";
 
@@ -38,8 +46,7 @@ public sealed class InstallCryptoProAction : SetupActionBase
 
     protected override async Task<ActionResult> ExecuteCoreAsync(Action<string> report, CancellationToken ct)
     {
-        string dir = Path.Combine(Path.GetTempPath(), "GostCheck");
-        Directory.CreateDirectory(dir);
+        string dir = SecureTemp.CreateActionDirectory("csp");
         string file = Path.Combine(dir, "CryptoPro-5.0.13000.exe");
         string log = Path.Combine(dir, "csp-install.log");
         string headers = Path.Combine(dir, "csp-download-headers.txt");
@@ -57,10 +64,8 @@ public sealed class InstallCryptoProAction : SetupActionBase
                 return ActionResult.Fail("Не удалось скачать дистрибутив КриптоПро CSP");
 
             version = ReadHeader(headers, "Version") ?? "последняя";
-            string? expectedMd5 = ReadHeader(headers, "MD5");
-            if (expectedMd5 != null &&
-                !Md5(file).Equals(expectedMd5, StringComparison.OrdinalIgnoreCase))
-                return ActionResult.Fail("Контрольная сумма MD5 не совпала с заголовком вендора");
+            if (!Sha256(file).Equals(FallbackSha256, StringComparison.OrdinalIgnoreCase))
+                return ActionResult.Fail("SHA256 резервной сборки вендора не совпал — установка отменена");
         }
         else if (!Sha256(file).Equals(ExpectedSha256, StringComparison.OrdinalIgnoreCase))
         {
@@ -72,9 +77,10 @@ public sealed class InstallCryptoProAction : SetupActionBase
             return ActionResult.Fail($"Файл дистрибутива слишком мал ({length} байт) — загрузка неполная");
         report($"Скачано {length / (1024 * 1024)} МБ, версия {version}");
 
-        var signature = await DownloadHelper.VerifyAuthenticodeAsync(file, ct).ConfigureAwait(false);
+        var signature = await DownloadHelper.VerifyAuthenticodeAsync(
+            file, ct, ExpectedSignerThumbprint).ConfigureAwait(false);
         if (!signature.Valid)
-            return ActionResult.Fail("Подпись дистрибутива не действительна: " + signature.Status);
+            return ActionResult.Fail("Подпись или издатель дистрибутива не совпадает: " + signature.Status);
         report("Подпись CRYPTO-PRO LLC действительна. Тихая установка...");
 
         if (File.Exists(log)) File.Delete(log);
@@ -94,6 +100,8 @@ public sealed class InstallCryptoProAction : SetupActionBase
         // 3010 — успех, требуется перезагрузка (мы её подавляем /norestart).
         if (code != 0 && code != 3010)
         {
+            if (code == -2)
+                return ActionResult.Fail("Дистрибутив изменён после проверки подписи — установка отменена");
             if (code == -1223)
                 return ActionResult.Fail("Установка отменена в окне UAC. Подтвердите повышение прав " +
                     "или введите учётные данные администратора на вкладке «Настройка».");
@@ -127,7 +135,7 @@ public sealed class InstallCryptoProAction : SetupActionBase
         if (installed == null)
             return ActionResult.Fail("Установщик завершился, но КриптоПро CSP не найден в реестре");
 
-        if (!VersionAtLeast(installed, TargetVersion))
+        if (!CryptoProVersion.IsSupported(installed))
             return ActionResult.Fail($"В системе КриптоПро CSP {installed}, ожидалось {TargetVersion} или новее");
 
         return ActionResult.Ok($"КриптоПро CSP {version} установлен в тихом режиме " +
@@ -179,25 +187,6 @@ public sealed class InstallCryptoProAction : SetupActionBase
         return Convert.ToHexString(SHA256.HashData(stream));
     }
 
-    private static string Md5(string file)
-    {
-        using var stream = File.OpenRead(file);
-        return Convert.ToHexString(MD5.HashData(stream));
-    }
-
-    private static bool VersionAtLeast(string actual, string expected)
-    {
-        string[] a = actual.Split('.');
-        string[] b = expected.Split('.');
-        for (int i = 0; i < Math.Max(a.Length, b.Length); i++)
-        {
-            int left = i < a.Length && int.TryParse(a[i], out int x) ? x : 0;
-            int right = i < b.Length && int.TryParse(b[i], out int y) ? y : 0;
-            if (left != right) return left > right;
-        }
-        return true;
-    }
-
     /// <summary>Загрузка через curl.exe: надёжнее при больших файлах, чем веб-клиент PowerShell.</summary>
     private async Task<bool> DownloadAsync(string file, string url, string? post,
         string? headersFile, CancellationToken ct)
@@ -207,6 +196,7 @@ public sealed class InstallCryptoProAction : SetupActionBase
             UseShellExecute = false,
             RedirectStandardError = true,
             RedirectStandardOutput = true,
+            RedirectStandardInput = true,
             CreateNoWindow = true,
         };
         psi.ArgumentList.Add("-L");
@@ -229,6 +219,7 @@ public sealed class InstallCryptoProAction : SetupActionBase
             psi.ArgumentList.Add("-D");
             psi.ArgumentList.Add(headersFile);
         }
+        string? proxyConfig = null;
         if (Proxy != null && Proxy.IsConfigured)
         {
             psi.ArgumentList.Add("--proxy");
@@ -236,8 +227,10 @@ public sealed class InstallCryptoProAction : SetupActionBase
                 Proxy.Port.ToString(CultureInfo.InvariantCulture));
             if (!string.IsNullOrEmpty(Proxy.User))
             {
-                psi.ArgumentList.Add("--proxy-user");
-                psi.ArgumentList.Add(Proxy.User + ":" + Proxy.Password);
+                // Пароль не должен попадать в командную строку процесса (видна через WMI).
+                psi.ArgumentList.Add("--config");
+                psi.ArgumentList.Add("-");
+                proxyConfig = "proxy-user = \"" + EscapeCurlConfig(Proxy.User + ":" + Proxy.Password) + "\"\n";
             }
         }
         psi.ArgumentList.Add("-o");
@@ -247,6 +240,11 @@ public sealed class InstallCryptoProAction : SetupActionBase
         var started = Process.Start(psi);
         if (started == null) return false;
         using var process = started;
+        if (proxyConfig != null)
+        {
+            await process.StandardInput.WriteAsync(proxyConfig.AsMemory(), ct).ConfigureAwait(false);
+            process.StandardInput.Close();
+        }
         string error = await process.StandardError.ReadToEndAsync(ct).ConfigureAwait(false);
         await process.StandardOutput.ReadToEndAsync(ct).ConfigureAwait(false);
         var wait = process.WaitForExitAsync(ct);
@@ -266,6 +264,13 @@ public sealed class InstallCryptoProAction : SetupActionBase
         return true;
     }
 
+    private static string EscapeCurlConfig(string value)
+    {
+        if (value.Contains('\r') || value.Contains('\n'))
+            throw new InvalidOperationException("Недопустимые символы в учётных данных прокси");
+        return value.Replace("\\", "\\\\").Replace("\"", "\\\"");
+    }
+
     private static void ReportDownloadError(string error)
     {
         // Секреты (пароль прокси) в сообщение не попадают — только код ошибки curl.
@@ -275,6 +280,13 @@ public sealed class InstallCryptoProAction : SetupActionBase
     private static async Task<int> RunInstallerAsync(string file, string log,
         bool useRunAs, CancellationToken ct)
     {
+        // Повторная проверка прямо перед запуском (в уже повышенном контексте)
+        // исключает подмену файла между первой проверкой и стартом установщика.
+        var recheck = await DownloadHelper.VerifyAuthenticodeAsync(
+            file, ct, ExpectedSignerThumbprint).ConfigureAwait(false);
+        if (!recheck.Valid)
+            return -2;
+
         var psi = new ProcessStartInfo(file)
         {
             UseShellExecute = useRunAs,

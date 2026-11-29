@@ -10,9 +10,5 @@
     <ProjectReference Include="..\GostCheck.Diagnostics\GostCheck.Diagnostics.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
-  </ItemGroup>
-
 </Project>
 

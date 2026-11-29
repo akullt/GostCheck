@@ -21,6 +21,18 @@ public class CheckRunnerTests
     }
 
     [Fact]
+    public async Task RunAllAsync_HandlesChecksWithGappedNumbers()
+    {
+        var results = await new CheckRunner(new ICheck[]
+        {
+            new FakeCheck(5, false, _ => Task.FromResult(Ok()))
+        })
+            .RunAllAsync(CancellationToken.None);
+        Assert.Single(results);
+        Assert.Equal(CheckStatus.Success, results[0].Status);
+    }
+
+    [Fact]
     public async Task RunAllAsync_ReportsCancellationAsFail()
     {
         using var cts = new CancellationTokenSource();

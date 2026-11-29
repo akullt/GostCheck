@@ -19,6 +19,7 @@ internal sealed class SettingsTab : UserControl
     private readonly Label _result;
     private readonly ToolTip _resultTip = new();
     private Font? _fittedResultFont;
+    private bool _isFittingResult;
     private readonly ProgressBar _progress;
     private readonly Button _cancel;
     private readonly Button _openReport;
@@ -382,35 +383,44 @@ internal sealed class SettingsTab : UserControl
     /// </summary>
     private void FitResultText(string text)
     {
-        _fittedResultFont?.Dispose();
-        _fittedResultFont = null;
-        if (string.IsNullOrEmpty(text))
+        if (_isFittingResult) return;
+        _isFittingResult = true;
+        try
         {
-            _result.Font = Theme.Small;
-            return;
-        }
-
-        Size bounds = _result.ClientSize;
-        if (bounds.Width <= 0 || bounds.Height <= 0)
-            return;
-
-        for (float size = Theme.Small.SizeInPoints; size >= 6.5f; size -= 0.5f)
-        {
-            var font = new Font(Theme.Small.FontFamily, size);
-            Size needed = TextRenderer.MeasureText(text, font, bounds,
-                TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
-            if (needed.Height <= bounds.Height)
+            _fittedResultFont?.Dispose();
+            _fittedResultFont = null;
+            if (string.IsNullOrEmpty(text))
             {
-                _fittedResultFont = font;
-                _result.Font = font;
+                _result.Font = Theme.Small;
                 return;
             }
-            font.Dispose();
-        }
 
-        // Крайний случай: оставляем минимальный шрифт, полный текст — в подсказке.
-        _fittedResultFont = new Font(Theme.Small.FontFamily, 6.5f);
-        _result.Font = _fittedResultFont;
+            Size bounds = _result.ClientSize;
+            if (bounds.Width <= 0 || bounds.Height <= 0)
+                return;
+
+            for (float size = Theme.Small.SizeInPoints; size >= 6.5f; size -= 0.5f)
+            {
+                var font = new Font(Theme.Small.FontFamily, size);
+                Size needed = TextRenderer.MeasureText(text, font, bounds,
+                    TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
+                if (needed.Height <= bounds.Height)
+                {
+                    _fittedResultFont = font;
+                    _result.Font = font;
+                    return;
+                }
+                font.Dispose();
+            }
+
+            // Крайний случай: минимальный шрифт, полный текст — в подсказке.
+            _fittedResultFont = new Font(Theme.Small.FontFamily, 6.5f);
+            _result.Font = _fittedResultFont;
+        }
+        finally
+        {
+            _isFittingResult = false;
+        }
     }
 
     private void SetButtonsEnabled(bool enabled)

@@ -9,8 +9,9 @@ namespace GostCheck.Setup.Actions;
 /// <summary>Установка Рутокен Плагина с страницы документации ДБО.</summary>
 public sealed class InstallRutokenPluginAction : SetupActionBase
 {
-    private const string DocumentationUrl =
-        "https://corporate.psbank.ru/login/documentation?categoryId=7";
+    /// <summary>Отпечаток EV-сертификата Aktiv-Soft Joint-stock company.</summary>
+    private const string ExpectedSignerThumbprint =
+        "4B453385AC2C028A4786F2D47C34EF2699E14416";
 
     public InstallRutokenPluginAction(ActionDefinition definition, ActionJournal journal,
         ProxySettings? proxy, AdminCredential? credential)
@@ -34,14 +35,14 @@ public sealed class InstallRutokenPluginAction : SetupActionBase
         var selected = candidates[0];
         report($"Выбран файл {selected.Name} ({selected.Id}, {selected.Size} байт)");
         byte[] bytes = await DboFileApi.DownloadAsync(http, selected.Id, ct).ConfigureAwait(false);
-        string dir = Path.Combine(Path.GetTempPath(), "GostCheck");
-        Directory.CreateDirectory(dir);
+        string dir = SecureTemp.CreateActionDirectory("plugin");
         string file = Path.Combine(dir, "RutokenPlugin.msi");
         await File.WriteAllBytesAsync(file, bytes, ct).ConfigureAwait(false);
 
-        var signature = await DownloadHelper.VerifyAuthenticodeAsync(file, ct).ConfigureAwait(false);
+        var signature = await DownloadHelper.VerifyAuthenticodeAsync(
+            file, ct, ExpectedSignerThumbprint).ConfigureAwait(false);
         if (!signature.Valid)
-            return ActionResult.Fail("Подпись установщика не действительна: " + signature.Status);
+            return ActionResult.Fail("Подпись или издатель установщика не совпадает: " + signature.Status);
 
         report("Подпись действительна. Установка...");
         int code = Credential == null
@@ -59,8 +60,11 @@ public sealed class InstallRutokenPluginAction : SetupActionBase
         {
             UseShellExecute = false,
             CreateNoWindow = true,
-            Arguments = $"/i \"{file}\" /qn /norestart",
         };
+        psi.ArgumentList.Add("/i");
+        psi.ArgumentList.Add(file);
+        psi.ArgumentList.Add("/qn");
+        psi.ArgumentList.Add("/norestart");
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("Не удалось запустить установщик");
         var wait = process.WaitForExitAsync(ct);
         var completed = await Task.WhenAny(wait, Task.Delay(TimeSpan.FromMinutes(3), ct)).ConfigureAwait(false);
@@ -77,9 +81,6 @@ public sealed class InstallRutokenPluginAction : SetupActionBase
 /// <summary>Установка корневых сертификатов УЦ в доверенные корневые центры пользователя.</summary>
 public sealed class InstallRootCertificatesAction : SetupActionBase
 {
-    private const string DocumentationUrl =
-        "https://corporate.psbank.ru/login/documentation?categoryId=7";
-
     public InstallRootCertificatesAction(ActionDefinition definition, ActionJournal journal,
         ProxySettings? proxy)
         : base(definition.Name, definition.RelatedCheckNumber, journal, proxy)
@@ -105,6 +106,12 @@ public sealed class InstallRootCertificatesAction : SetupActionBase
         try
         {
             int count = 0;
+            var preExisting = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var existing = store.Certificates;
+                foreach (var cert in existing)
+                    using (cert)
+                        if (!string.IsNullOrEmpty(cert.Thumbprint)) preExisting.Add(cert.Thumbprint!);
+
             foreach (var certFile in certificates)
             {
                 report($"Скачивание сертификата {certFile.Name} ({certFile.Id})");
@@ -113,13 +120,26 @@ public sealed class InstallRootCertificatesAction : SetupActionBase
                 collection.Import(bytes);
                 foreach (var cert in collection)
                 {
-                    string thumb = cert.Thumbprint ?? string.Empty;
-                    if (string.IsNullOrEmpty(thumb)) continue;
-                    if (store.Certificates.Find(X509FindType.FindByThumbprint, thumb, false).Count > 0)
-                        continue;
-                    store.Add(cert);
-                    added.Add(thumb);
-                    count++;
+                    using (cert)
+                    {
+                        string thumb = cert.Thumbprint ?? string.Empty;
+                        if (string.IsNullOrEmpty(thumb) || preExisting.Contains(thumb)) continue;
+
+                        // В корневой хранилище допускаем только самоподписанные CA
+                        // с ожидаемым субъектом — не произвольный сертификат из сети.
+                        string subject = cert.Subject ?? string.Empty;
+                        bool expected = Check08_RootCerts.ExpectedFragments.Any(f =>
+                            subject.Contains(f, StringComparison.OrdinalIgnoreCase));
+                        if (!expected || !IsSelfSignedCa(cert))
+                        {
+                            report("Пропущен посторонний сертификат: " + subject);
+                            continue;
+                        }
+
+                        store.Add(cert);
+                        added.Add(thumb);
+                        count++;
+                    }
                 }
             }
             return ActionResult.Ok("Установлено корневых сертификатов: " + count);
@@ -130,13 +150,27 @@ public sealed class InstallRootCertificatesAction : SetupActionBase
             {
                 try
                 {
-                    foreach (var cert in store.Certificates.Find(X509FindType.FindByThumbprint, thumb, false))
+                    var found = store.Certificates.Find(X509FindType.FindByThumbprint, thumb, false);
+                    foreach (var cert in found)
+                    {
                         store.Remove(cert);
+                        cert.Dispose();
+                    }
                 }
                 catch { }
             }
             return ActionResult.Fail("Не удалось установить сертификаты, изменения откачены: " + ex.Message);
         }
+    }
+
+    private static bool IsSelfSignedCa(X509Certificate2 cert)
+    {
+        if (!string.Equals(cert.Subject, cert.Issuer, StringComparison.OrdinalIgnoreCase))
+            return false;
+        foreach (var extension in cert.Extensions)
+            if (extension is X509BasicConstraintsExtension constraints)
+                return constraints.CertificateAuthority;
+        return false;
     }
 }
 
@@ -175,8 +209,7 @@ public sealed class InstallCrlAction : SetupActionBase
                 string file = Path.Combine(dir,
                     "crl_" + Guid.NewGuid().ToString("N") + (pem ? ".pem" : ".crl"));
                 await File.WriteAllBytesAsync(file, bytes, ct).ConfigureAwait(false);
-                int code = await RunCertutilAsync("-addstore -user CA \"" + file + "\"", ct)
-                    .ConfigureAwait(false);
+                int code = await RunCertutilAsync(file, ct).ConfigureAwait(false);
                 if (code == 0) imported++;
                 else errors.Add(url + ": certutil вернул " + code);
             }
@@ -192,7 +225,7 @@ public sealed class InstallCrlAction : SetupActionBase
             : ActionResult.Fail("Не удалось импортировать ни одного CRL." + suffix);
     }
 
-    private static async Task<int> RunCertutilAsync(string arguments, CancellationToken ct)
+    private static async Task<int> RunCertutilAsync(string file, CancellationToken ct)
     {
         var psi = new ProcessStartInfo("certutil.exe")
         {
@@ -200,8 +233,11 @@ public sealed class InstallCrlAction : SetupActionBase
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true,
-            Arguments = arguments,
         };
+        psi.ArgumentList.Add("-addstore");
+        psi.ArgumentList.Add("-user");
+        psi.ArgumentList.Add("CA");
+        psi.ArgumentList.Add(file);
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("certutil.exe не найден");
         var wait = process.WaitForExitAsync(ct);
         var completed = await Task.WhenAny(wait, Task.Delay(TimeSpan.FromSeconds(60), ct)).ConfigureAwait(false);

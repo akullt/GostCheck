@@ -36,7 +36,11 @@ public sealed class Check12_TlsGost : ICheck, IProxyAware
                 RemoteCertificateValidationCallback = (_, cert, _, errors) =>
                 {
                     policyErrors = errors;
-                    if (cert != null) serverCert = new X509Certificate2(cert);
+                    if (cert != null)
+                    {
+                        serverCert?.Dispose();
+                        serverCert = new X509Certificate2(cert);
+                    }
                     return true;
                 }
             };
@@ -77,10 +81,12 @@ public sealed class Check12_TlsGost : ICheck, IProxyAware
 
             CheckStatus status;
             string msg;
-            if (hostMismatch)
+            if (hostMismatch || chainError)
             {
                 status = CheckStatus.Fail;
-                msg = "Сертификат сервера не соответствует узлу — возможна подмена прокси/DLP";
+                msg = hostMismatch
+                    ? "Сертификат сервера не соответствует узлу — возможна подмена прокси/DLP"
+                    : "Цепочка сертификата сервера не проверена — возможна подмена прокси/DLP";
             }
             else if (isTarget)
             {

@@ -65,6 +65,4 @@ public abstract class SetupActionBase : ISetupAction
 
     protected abstract Task<ActionResult> ExecuteCoreAsync(Action<string> report, CancellationToken ct);
 
-    /// <summary>Обнуление копии секрета после использования.</summary>
-    protected static void ZeroSecret(string? value) => SecretCleaner.Zero(value);
 }

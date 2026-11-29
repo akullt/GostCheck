@@ -15,6 +15,10 @@ public sealed class InstallRutokenDriversAction : SetupActionBase
     private const string DriverUrl =
         "https://download.rutoken.ru/Rutoken/Drivers/Current/rtDrivers.exe";
 
+    /// <summary>Отпечаток EV-сертификата Aktiv-Soft Joint-stock company.</summary>
+    private const string ExpectedSignerThumbprint =
+        "4B453385AC2C028A4786F2D47C34EF2699E14416";
+
     public InstallRutokenDriversAction(ActionDefinition definition, ActionJournal journal,
         ProxySettings? proxy, AdminCredential? credential)
         : base(definition.Name, definition.RelatedCheckNumber, journal, proxy, credential)
@@ -23,8 +27,7 @@ public sealed class InstallRutokenDriversAction : SetupActionBase
 
     protected override async Task<ActionResult> ExecuteCoreAsync(Action<string> report, CancellationToken ct)
     {
-        string dir = Path.Combine(Path.GetTempPath(), "GostCheck");
-        Directory.CreateDirectory(dir);
+        string dir = SecureTemp.CreateActionDirectory("drivers");
         string file = Path.Combine(dir, "rtDrivers.exe");
 
         report("Скачивание драйверов с сайта производителя");
@@ -37,9 +40,10 @@ public sealed class InstallRutokenDriversAction : SetupActionBase
             return ActionResult.Fail($"Файл драйверов слишком мал ({length} байт) — загрузка неполная");
         report($"Скачано {length / (1024 * 1024)} МБ");
 
-        var signature = await DownloadHelper.VerifyAuthenticodeAsync(file, ct).ConfigureAwait(false);
+        var signature = await DownloadHelper.VerifyAuthenticodeAsync(
+            file, ct, ExpectedSignerThumbprint).ConfigureAwait(false);
         if (!signature.Valid)
-            return ActionResult.Fail("Подпись драйверов не действительна: " + signature.Status);
+            return ActionResult.Fail("Подпись или издатель драйверов не совпадает: " + signature.Status);
         report("Подпись Aktiv-Soft действительна. Установка драйверов...");
 
         bool alreadyElevated = new WindowsPrincipal(WindowsIdentity.GetCurrent())
@@ -53,7 +57,9 @@ public sealed class InstallRutokenDriversAction : SetupActionBase
             code = await RunInstallerAsync(file, useRunAs: !alreadyElevated, ct).ConfigureAwait(false);
 
         if (code == 0)
-            return ActionResult.Ok("Драйверы Рутокен установлены (5.4.0.0)");
+            return ActionResult.Ok("Драйверы Рутокен установлены с сайта производителя");
+        if (code == -2)
+            return ActionResult.Fail("Драйверы изменены после проверки подписи — установка отменена");
         if (code == -1223)
             return ActionResult.Fail("Установка отменена в окне UAC. Подтвердите повышение прав " +
                 "или введите учётные данные администратора на вкладке «Настройка».");
@@ -64,13 +70,14 @@ public sealed class InstallRutokenDriversAction : SetupActionBase
     }
 
     /// <summary>Загрузка через curl.exe: надёжнее при больших файлах, чем веб-клиент PowerShell.</summary>
-    private static async Task<bool> DownloadAsync(string file, CancellationToken ct)
+    private async Task<bool> DownloadAsync(string file, CancellationToken ct)
     {
         var psi = new ProcessStartInfo("curl.exe")
         {
             UseShellExecute = false,
             RedirectStandardError = true,
             RedirectStandardOutput = true,
+            RedirectStandardInput = true,
             CreateNoWindow = true,
         };
         psi.ArgumentList.Add("-L");
@@ -83,9 +90,31 @@ public sealed class InstallRutokenDriversAction : SetupActionBase
         psi.ArgumentList.Add(file);
         psi.ArgumentList.Add(DriverUrl);
 
+        string? proxyConfig = null;
+        if (Proxy != null && Proxy.IsConfigured)
+        {
+            psi.ArgumentList.Add("--proxy");
+            psi.ArgumentList.Add("http://" + Proxy.Host + ":" +
+                Proxy.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (!string.IsNullOrEmpty(Proxy.User))
+            {
+                psi.ArgumentList.Add("--config");
+                psi.ArgumentList.Add("-");
+                string credentials = Proxy.User + ":" + Proxy.Password;
+                if (credentials.Contains('\r') || credentials.Contains('\n'))
+                    throw new InvalidOperationException("Недопустимые символы в учётных данных прокси");
+                proxyConfig = "proxy-user = \"" + credentials.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"\n";
+            }
+        }
+
         var started = Process.Start(psi);
         if (started == null) return false;
         using var process = started;
+        if (proxyConfig != null)
+        {
+            await process.StandardInput.WriteAsync(proxyConfig.AsMemory(), ct).ConfigureAwait(false);
+            process.StandardInput.Close();
+        }
         string error = await process.StandardError.ReadToEndAsync(ct).ConfigureAwait(false);
         await process.StandardOutput.ReadToEndAsync(ct).ConfigureAwait(false);
         var wait = process.WaitForExitAsync(ct);
@@ -97,12 +126,21 @@ public sealed class InstallRutokenDriversAction : SetupActionBase
         }
         await wait.ConfigureAwait(false);
         if (process.ExitCode != 0)
-            throw new InvalidOperationException("curl: " + error.Trim());
+        {
+            // stderr может содержать учётные данные прокси — в журнал не попадает.
+            System.Diagnostics.Debug.WriteLine("curl: " + error.Trim());
+            throw new InvalidOperationException("curl завершился с кодом " + process.ExitCode);
+        }
         return true;
     }
 
     private static async Task<int> RunInstallerAsync(string file, bool useRunAs, CancellationToken ct)
     {
+        var recheck = await DownloadHelper.VerifyAuthenticodeAsync(
+            file, ct, ExpectedSignerThumbprint).ConfigureAwait(false);
+        if (!recheck.Valid)
+            return -2;
+
         var psi = new ProcessStartInfo(file)
         {
             UseShellExecute = useRunAs,

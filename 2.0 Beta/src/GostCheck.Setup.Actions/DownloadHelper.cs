@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
-using System.Text.RegularExpressions;
 using GostCheck.Diagnostics;
 
 namespace GostCheck.Setup.Actions;
@@ -56,23 +55,13 @@ public static class DownloadHelper
         return bufferStream.ToArray();
     }
 
-    public static List<string> ExtractLinks(string html, string baseUrl)
-    {
-        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (Match match in Regex.Matches(html, "href\\s*=\\s*[\"']([^\"']+)[\"']",
-                     RegexOptions.IgnoreCase))
-        {
-            string value = match.Groups[1].Value.Trim();
-            if (string.IsNullOrWhiteSpace(value) || value.StartsWith("#") || value.StartsWith("javascript:"))
-                continue;
-            if (Uri.TryCreate(new Uri(baseUrl), value, out var uri))
-                result.Add(uri.AbsoluteUri);
-        }
-        return result.ToList();
-    }
-
+    /// <summary>
+    /// Проверяет подпись и (если задан) отпечаток сертификата издателя.
+    /// Возвращает (Valid, Status|Thumbprint): Valid означает, что подпись
+    /// действительна и (если задан отпечаток) издатель совпадает с ожидаемым.
+    /// </summary>
     public static async Task<(bool Valid, string Status)> VerifyAuthenticodeAsync(string file,
-        CancellationToken ct)
+        CancellationToken ct, string? expectedThumbprint = null)
     {
         var psi = new ProcessStartInfo("powershell.exe")
         {
@@ -83,12 +72,20 @@ public static class DownloadHelper
         };
         psi.ArgumentList.Add("-NoProfile");
         psi.ArgumentList.Add("-Command");
-        psi.ArgumentList.Add($"(Get-AuthenticodeSignature -LiteralPath '{file.Replace("'", "''")}').Status");
+        psi.ArgumentList.Add("$s=Get-AuthenticodeSignature -LiteralPath '" +
+            file.Replace("'", "''") + "'; " +
+            "if($s.SignerCertificate){ \"$($s.Status)|$($s.SignerCertificate.Thumbprint)\" } " +
+            "else { \"$($s.Status)|\" }");
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("Не удалось запустить PowerShell");
         string output = await process.StandardOutput.ReadToEndAsync(ct).ConfigureAwait(false);
         await process.WaitForExitAsync(ct).ConfigureAwait(false);
-        string status = output.Trim();
-        return (status.Equals("Valid", StringComparison.OrdinalIgnoreCase), status);
+        string[] parts = output.Trim().Split('|');
+        string status = parts[0];
+        string thumbprint = parts.Length > 1 ? parts[1] : string.Empty;
+        bool valid = status.Equals("Valid", StringComparison.OrdinalIgnoreCase)
+            && (expectedThumbprint == null ||
+                thumbprint.Equals(expectedThumbprint, StringComparison.OrdinalIgnoreCase));
+        return (valid, string.IsNullOrEmpty(thumbprint) ? status : status + " / " + thumbprint);
     }
 }
