@@ -3,11 +3,17 @@
 Ветка разработки: `feature/astra-linux-adaptation`.  
 Консольный PoC для **Astra Linux 1.7 (x86_64)**: self-contained, без GUI и MSI.
 
+## Документы
+
+Пакет документов по ветке находится в [`Documents`](Documents/):
+описание утилиты, инструкция пользователя, руководство по сборке и протокол испытаний.
+
 ## Состав
 
 ```
 Astra Linux 1.7\
 ├── README.md                         # этот документ
+├── Documents\                        # пакет документов по ветке
 ├── src\
 │   ├── GostCheck.Astra.Diagnostics\  # кросс-платформенное ядро и 14 проверок
 │   └── GostCheck.Astra.Console\      # консоль (AssemblyName=gostcheck)
