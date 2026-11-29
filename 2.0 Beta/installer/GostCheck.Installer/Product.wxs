@@ -1,6 +1,6 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
       xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="GostCheck 2.0 beta - Тест и настройка шифрованного канала TLS ГОСТ"
+  <Package Name="Тест и настройка TLS ГОСТ (2.0 beta)"
            Manufacturer="Кулачинский Алексей Витальевич"
            Version="2.0.0"
            UpgradeCode="4C0A3A57-3A7D-4366-ABBA-D78FCAA2ACBC"
