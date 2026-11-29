@@ -18,7 +18,7 @@ internal sealed class ActionButton : Button
         Icon = icon;
         Primary = primary;
         AutoSize = false;
-        Height = 32;
+        Height = 30;
         FlatStyle = FlatStyle.Flat;
         UseVisualStyleBackColor = false;
         Cursor = Cursors.Hand;

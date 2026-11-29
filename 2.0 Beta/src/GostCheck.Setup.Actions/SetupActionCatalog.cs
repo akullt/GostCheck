@@ -1,4 +1,4 @@
-using GostCheck.Diagnostics;
+﻿using GostCheck.Diagnostics;
 
 namespace GostCheck.Setup.Actions;
 
@@ -24,7 +24,8 @@ public sealed record ActionDefinition(
     SetupIcon Icon,
     int RelatedCheckNumber,
     string ToolTip,
-    bool RequiresConfirmation);
+    bool RequiresConfirmation,
+    bool ExcludeFromRecommendation = false);
 
 /// <summary>Каталог действий настройки.</summary>
 public static class SetupActionCatalog
@@ -39,10 +40,11 @@ public static class SetupActionCatalog
             "Включить TLS/ГОСТ и расширение «Адаптер Рутокен Плагин» (с резервной копией)", true),
         new ActionDefinition("cryptopro", "КриптоПро", "КриптоПро",
             "Криптография и токен", SetupIcon.Shield, 3,
-            "Открыть страницу загрузки КриптоПро CSP", false),
+            "Открыть страницу загрузки КриптоПро CSP", false, ExcludeFromRecommendation: true),
         new ActionDefinition("rutoken-drivers", "Установить драйверы Рутокен", "Драйверы Рутокен",
             "Криптография и токен", SetupIcon.Driver, 7,
-            "Скачать и установить драйверы Рутокен ЭЦП 3.0 с сайта ДБО", true),
+            "Скачать и установить драйверы Рутокен ЭЦП 3.0 с сайта производителя", true,
+            ExcludeFromRecommendation: true),
         new ActionDefinition("rutoken-plugin", "Рутокен Плагин", "Рутокен Плагин",
             "Криптография и токен", SetupIcon.Plugin, 5,
             "Скачать и установить Рутокен Плагин 4.12.2.0 с сайта ДБО", true),

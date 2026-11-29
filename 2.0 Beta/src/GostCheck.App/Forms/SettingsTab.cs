@@ -50,7 +50,7 @@ internal sealed class SettingsTab : UserControl
         };
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
-        int[] heights = { 20, 38, 20, 38, 38, 20, 38 };
+        int[] heights = { 18, 36, 18, 36, 36, 18, 36 };
         foreach (int h in heights)
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute, h));
 
@@ -184,7 +184,7 @@ internal sealed class SettingsTab : UserControl
         var resultGrid = new TableLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = 110,
+            Height = 130,
             ColumnCount = 1,
             RowCount = 4,
             BackColor = Theme.ButtonBarBackground,
@@ -193,7 +193,7 @@ internal sealed class SettingsTab : UserControl
         resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
         resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
         resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 8));
-        resultGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
         resultGrid.Controls.Add(_status, 0, 0);
         resultGrid.Controls.Add(_result, 0, 1);
         resultGrid.Controls.Add(_progress, 0, 2);
@@ -264,7 +264,9 @@ internal sealed class SettingsTab : UserControl
         {
             for (int i = 0; i < results.Count; i++)
             {
-                if (results[i].Status == CheckStatus.Fail)
+                // Чек 7 (нет физического ключа) и чек 12 не устраняются кнопками
+                // вкладки — не рекомендуем их как следующее действие.
+                if (results[i].Status == CheckStatus.Fail && i + 1 != 7 && i + 1 != 12)
                 {
                     firstFailed = i + 1; // номера проверок 1..14
                     break;
@@ -275,9 +277,10 @@ internal sealed class SettingsTab : UserControl
         foreach (var button in _buttons)
         {
             var definition = (ActionDefinition)button.Tag!;
-            button.Primary = firstFailed < 0
-                ? definition.Id == "install-browser"
-                : definition.RelatedCheckNumber == firstFailed;
+            button.Primary = !definition.ExcludeFromRecommendation
+                && (firstFailed < 0
+                    ? definition.Id == "install-browser"
+                    : definition.RelatedCheckNumber == firstFailed);
         }
     }
 
