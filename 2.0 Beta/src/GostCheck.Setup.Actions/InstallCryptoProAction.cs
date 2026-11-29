@@ -104,30 +104,31 @@ public sealed class InstallCryptoProAction : SetupActionBase
                 ". Журнал: " + log);
         }
 
-        // Бутстреппер может показать справку и завершиться с кодом 0. Настоящая
-        // установка всегда пишет лог MSI — наш или автоматический в Temp.
+        // Бутстреппер может показать справку и завершиться с кодом 0, но после
+        // исправления ключей этого не происходит. Дополнительно фиксируем,
+        // писался ли лог MSI: если компоненты уже установлены, бандл ничего
+        // не переустанавливает и лога нет — это нормально.
         bool hasMsiLog =
             File.Exists(log) && File.ReadAllText(log).Contains("completed successfully",
                 StringComparison.OrdinalIgnoreCase);
         if (!hasMsiLog)
         {
             hasMsiLog = Directory.GetFiles(Path.GetTempPath(), "*.msi_*.log")
-                .Where(f => File.GetLastWriteTime(f) >= started)
-                .Any(f =>
-                {
-                    string text = File.ReadAllText(f);
-                    return text.Contains("completed successfully", StringComparison.OrdinalIgnoreCase)
-                        || text.Contains("успешно завершена", StringComparison.OrdinalIgnoreCase);
-                });
+                .Any(f => File.GetLastWriteTime(f) >= started &&
+                    (File.ReadAllText(f).Contains("completed successfully",
+                        StringComparison.OrdinalIgnoreCase) ||
+                     File.ReadAllText(f).Contains("успешно завершена",
+                        StringComparison.OrdinalIgnoreCase)));
         }
-        if (!hasMsiLog)
-            return ActionResult.Fail("Установщик не выполнил установку (возможно, показан диалог справки). " +
-                "Проверьте журнал: " + log);
+        report(hasMsiLog ? "Установка подтверждена логом MSI" : "Лог MSI не создан (компоненты уже установлены)");
 
         string? installed = Check03_CryptoPro.GetCspVersion();
         report("Проверка установленной версии: " + (installed ?? "не найдена"));
         if (installed == null)
             return ActionResult.Fail("Установщик завершился, но КриптоПро CSP не найден в реестре");
+
+        if (!VersionAtLeast(installed, TargetVersion))
+            return ActionResult.Fail($"В системе КриптоПро CSP {installed}, ожидалось {TargetVersion} или новее");
 
         return ActionResult.Ok($"КриптоПро CSP {version} установлен в тихом режиме " +
             $"(версия в системе: {installed})");
@@ -182,6 +183,19 @@ public sealed class InstallCryptoProAction : SetupActionBase
     {
         using var stream = File.OpenRead(file);
         return Convert.ToHexString(MD5.HashData(stream));
+    }
+
+    private static bool VersionAtLeast(string actual, string expected)
+    {
+        string[] a = actual.Split('.');
+        string[] b = expected.Split('.');
+        for (int i = 0; i < Math.Max(a.Length, b.Length); i++)
+        {
+            int left = i < a.Length && int.TryParse(a[i], out int x) ? x : 0;
+            int right = i < b.Length && int.TryParse(b[i], out int y) ? y : 0;
+            if (left != right) return left > right;
+        }
+        return true;
     }
 
     /// <summary>Загрузка через curl.exe: надёжнее при больших файлах, чем веб-клиент PowerShell.</summary>
