@@ -191,7 +191,7 @@ internal sealed class TestingTab : UserControl
         return actions;
     }
 
-    private async Task RunAsync()
+    public async Task RunAsync()
     {
         if (_running) return;
 

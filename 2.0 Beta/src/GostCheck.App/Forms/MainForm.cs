@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using GostCheck.Diagnostics;
+using GostCheck.Setup.Actions;
 
 namespace GostCheck.App.Forms;
 
@@ -18,6 +19,8 @@ internal sealed class MainForm : ChromeForm
     private readonly Panel _activeTabMarker;
     private readonly Panel _pages;
     private readonly TestingTab _testingTab;
+    private readonly SettingsTab _settingsTab;
+    private readonly ActionJournal _actionJournal = new();
     private readonly ProxyTab _proxyTab;
     private readonly AboutTab _aboutTab;
     private readonly List<Button> _tabButtons = new();
@@ -37,7 +40,7 @@ internal sealed class MainForm : ChromeForm
 
     public MainForm() : base(showMinimizeButton: true, showMaximizeButton: true)
     {
-        TitleText = "Тест шифрованного канала TLS ГОСТ";
+        TitleText = "Тестирование и настройка шифрованного канала TLS ГОСТ";
         MinimumSize = new Size(760, 530);
         StartPosition = FormStartPosition.Manual;
 
@@ -52,11 +55,14 @@ internal sealed class MainForm : ChromeForm
         _testingTab = new TestingTab(_proxySettings);
         _testingTab.CloseRequested += (_, _) => Close();
         _testingTab.PrintRequested += (_, _) => PrintReport();
+        _settingsTab = new SettingsTab(_actionJournal);
+        _settingsTab.RerunRequested += (_, _) => _ = _testingTab.RunAsync();
         _proxyTab = new ProxyTab(_proxySettings);
         _aboutTab = new AboutTab();
 
         _pages.Controls.Add(_aboutTab);
         _pages.Controls.Add(_proxyTab);
+        _pages.Controls.Add(_settingsTab);
         _pages.Controls.Add(_testingTab);
 
         _tabBar = new Panel
@@ -78,9 +84,9 @@ internal sealed class MainForm : ChromeForm
         };
         _tabBar.Controls.Add(_activeTabMarker);
 
-        string[] tabs = { "Тестирование", "Настройки прокси", "О программе" };
+        string[] tabs = { "Тестирование", "Настройка", "Настройки прокси", "О программе" };
         // Dock.Left обрабатывается в обратном порядке: добавляем справа налево,
-        // чтобы визуально вкладки шли в порядке «Тестирование → Прокси → О программе».
+        // чтобы визуально вкладки шли в порядке «Тестирование → Настройка → Прокси → О программе».
         for (int i = tabs.Length - 1; i >= 0; i--)
         {
             int index = i;
@@ -168,8 +174,9 @@ internal sealed class MainForm : ChromeForm
         _activeTab = index;
 
         _testingTab.Visible = index == 0;
-        _proxyTab.Visible = index == 1;
-        _aboutTab.Visible = index == 2;
+        _settingsTab.Visible = index == 1;
+        _proxyTab.Visible = index == 2;
+        _aboutTab.Visible = index == 3;
 
         for (int i = 0; i < _tabButtons.Count; i++)
         {

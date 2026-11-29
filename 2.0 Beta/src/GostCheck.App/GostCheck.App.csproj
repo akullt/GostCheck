@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\GostCheck.Diagnostics\GostCheck.Diagnostics.csproj" />
+    <ProjectReference Include="..\GostCheck.Setup.Actions\GostCheck.Setup.Actions.csproj" />
   </ItemGroup>
 
   <ItemGroup>
