@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+
+    <!-- Публикация в единый self-contained .exe для Windows 10/11 (x64).
+         Параметры влияют только на dotnet publish, обычная сборка остаётся рабочей. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- Нативные библиотеки (System.Management/WMI) распаковываются во временный
+         каталог при первом старте — иначе single-file их не подхватит. -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Сжатие содержимого single-file: меньше размер, чуть медленнее первый старт. -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- В Release встраиваем PDB в сборку, чтобы рядом не оставался отдельный .pdb. -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GostCheck.Diagnostics\GostCheck.Diagnostics.csproj" />
+  </ItemGroup>
+</Project>

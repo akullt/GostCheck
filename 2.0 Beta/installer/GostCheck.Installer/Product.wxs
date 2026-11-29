@@ -1,0 +1,94 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="GostCheck - Тест шифрованного канала TLS ГОСТ"
+           Manufacturer="Кулачинский Алексей Витальевич"
+           Version="1.0.0"
+           UpgradeCode="4C0A3A57-3A7D-4366-ABBA-D78FCAA2ACBC"
+           InstallerVersion="200"
+           Codepage="1251"
+           Scope="perUser"
+           Compressed="yes">
+
+    <MediaTemplate EmbedCab="yes" />
+    <MajorUpgrade Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="Установлена более новая версия GostCheck." />
+
+    <!-- Framework-dependent сборка требует .NET 8 Desktop Runtime.
+         Проверяем установленный .NET host версии 8.x (x64 или x86). -->
+    <Property Id="DOTNET_HOST_X64">
+      <RegistrySearch Id="SearchDotNetHostX64" Root="HKLM"
+                      Key="SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedhost"
+                      Name="Version" Bitness="always64" Type="raw" />
+    </Property>
+    <Property Id="DOTNET_HOST_X86">
+      <RegistrySearch Id="SearchDotNetHostX86" Root="HKLM"
+                      Key="SOFTWARE\dotnet\Setup\InstalledVersions\x86\sharedhost"
+                      Name="Version" Bitness="always32" Type="raw" />
+    </Property>
+    <SetProperty Id="DOTNET8_PRESENT" Value="1" After="AppSearch"
+                 Condition="DOTNET_HOST_X64 &gt;&lt; &quot;8.&quot; OR DOTNET_HOST_X86 &gt;&lt; &quot;8.&quot;" />
+    <Launch Condition="DOTNET8_PRESENT"
+            Message="Для работы GostCheck требуется .NET 8 Desktop Runtime. Установите его: https://dotnet.microsoft.com/download/dotnet/8.0" />
+
+    <ui:WixUI Id="WixUI_Minimal" />
+
+    <Feature Id="Main" Title="GostCheck" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="AppExe" Guid="D48681E2-5DF8-45C8-A5A8-C0DCA0508C5A">
+        <File Id="AppExeFile" Source="$(var.AppPublishDir)GostCheck.App.exe" KeyPath="no" />
+        <!-- ICE38/ICE64: компоненты в профиле пользователя требуют HKCU KeyPath
+             и явного удаления каталогов при деинсталляции. -->
+        <RegistryValue Root="HKCU" Key="Software\GostCheck" Name="InstallDir"
+                       Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+        <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+        <RemoveFolder Id="RemoveUserProgramsFolder" Directory="UserProgramsFolder" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+
+  <Fragment>
+    <!-- Логотип ПСБ для ярлыков -->
+    <Icon Id="PsbLogoIcon" SourceFile="PsbLogo.ico" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="GostCheck" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="GostCheckMenuFolder" Name="GostCheck">
+        <Component Id="StartMenuShortcut" Guid="*">
+          <Shortcut Id="StartMenuApp"
+                    Name="Тест шифрованного канала TLS ГОСТ"
+                    Target="[INSTALLFOLDER]GostCheck.App.exe"
+                    Icon="PsbLogoIcon" IconIndex="0"
+                    WorkingDirectory="INSTALLFOLDER" />
+          <RegistryValue Root="HKCU" Key="Software\GostCheck" Name="StartMenuShortcut"
+                         Type="integer" Value="1" KeyPath="yes" />
+          <RemoveFolder Id="RemoveGostCheckMenuFolder" Directory="GostCheckMenuFolder"
+                        On="uninstall" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="*">
+        <Shortcut Id="DesktopApp"
+                  Name="Тест шифрованного канала TLS ГОСТ"
+                  Target="[INSTALLFOLDER]GostCheck.App.exe"
+                  Icon="PsbLogoIcon" IconIndex="0"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\GostCheck" Name="DesktopShortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+  </Fragment>
+</Wix>
