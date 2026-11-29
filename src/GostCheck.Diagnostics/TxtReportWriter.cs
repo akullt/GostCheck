@@ -47,6 +47,9 @@ namespace GostCheck.Diagnostics
                     foreach (var kv in result.Details)
                     {
                         if (string.IsNullOrWhiteSpace(kv.Value)) continue;
+                        // Секреты не должны попадать в отчёт даже если проверка
+                        // ошибочно положила их в Details.
+                        if (IsSensitiveKey(kv.Key)) continue;
                         sb.AppendLine("    " + kv.Key + ": " + kv.Value);
                     }
                 }
@@ -115,6 +118,20 @@ namespace GostCheck.Diagnostics
             string path = Path.Combine(dir, "GostCheck_Report_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".txt");
             File.WriteAllText(path, content, Encoding.UTF8);
             return path;
+        }
+
+        private static bool IsSensitiveKey(string key)
+        {
+            foreach (var marker in new[]
+            {
+                "password", "pass", "пароль", "secret", "token", "credential",
+                "user", "login", "логин",
+            })
+            {
+                if (key.Contains(marker, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
 
         private static string StatusText(CheckResult? r)
