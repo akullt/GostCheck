@@ -207,6 +207,9 @@ internal sealed class MainForm : ChromeForm
         if (_testingTab.Results == null) return;
 
         string content = TxtReportWriter.BuildReport(_testingTab.Checks, _testingTab.Results);
+        string journal = _settingsTab.JournalText;
+        if (!string.IsNullOrWhiteSpace(journal))
+            content += Environment.NewLine + journal;
         string? path = ChooseReportPath();
         if (path == null) return;
 
