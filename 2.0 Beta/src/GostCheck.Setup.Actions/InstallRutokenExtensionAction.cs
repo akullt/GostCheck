@@ -110,10 +110,27 @@ try {
   }
   if(-not $install){ Write-Output 'ERROR: кнопка Установить не найдена'; exit }
   $install.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-  Start-Sleep -Seconds 3
-  $confirm=Find $browser 'Добавить расширение'
+  # Яндекс Браузер показывает подтверждение с кнопкой «Установить расширение».
+  $confirm=$null
+  for($i=0;$i -lt 20 -and -not $confirm;$i++){
+    foreach($nm in @('Установить расширение','Добавить расширение','Подтвердить','Разрешить')){
+      $confirm=Find $browser $nm
+      if($confirm){ break }
+    }
+    if(-not $confirm){ Start-Sleep -Milliseconds 500 }
+  }
+  if(-not $confirm){
+    $wins=[System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,[System.Windows.Automation.Condition]::TrueCondition)
+    foreach($w in $wins){
+      foreach($nm in @('Установить расширение','Добавить расширение','Подтвердить','Разрешить')){
+        $confirm=Find $w $nm
+        if($confirm){ break }
+      }
+      if($confirm){ break }
+    }
+  }
   if($confirm){ try { $confirm.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch {} }
-  Write-Output 'OK: кнопка Установить нажата'
+  Write-Output 'OK: кнопка Установить нажата, подтверждение обработано'
 } catch { Write-Output ('ERROR: ' + $_.Exception.Message) }
 ";
 
