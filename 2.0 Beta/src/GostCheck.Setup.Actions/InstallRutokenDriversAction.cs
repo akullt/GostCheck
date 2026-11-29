@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Security.Principal;
 using GostCheck.Diagnostics;
 
 namespace GostCheck.Setup.Actions;
@@ -40,15 +42,25 @@ public sealed class InstallRutokenDriversAction : SetupActionBase
             return ActionResult.Fail("Подпись драйверов не действительна: " + signature.Status);
         report("Подпись Aktiv-Soft действительна. Установка драйверов...");
 
-        int code = Credential == null
-            ? await RunInstallerAsync(file, useRunAs: true, ct).ConfigureAwait(false)
-            : await Elevation.RunAsync(Credential,
-                () => RunInstallerAsync(file, useRunAs: false, ct)).ConfigureAwait(false);
+        bool alreadyElevated = new WindowsPrincipal(WindowsIdentity.GetCurrent())
+            .IsInRole(WindowsBuiltInRole.Administrator);
 
-        return code == 0
-            ? ActionResult.Ok("Драйверы Рутокен установлены (5.4.0.0)")
-            : ActionResult.Fail("Установщик драйверов завершился с кодом " + code
-                + (code == 740 ? " (требуется подтверждение UAC)" : ""));
+        int code;
+        if (Credential != null)
+            code = await Elevation.RunAsync(Credential,
+                () => RunInstallerAsync(file, useRunAs: false, ct)).ConfigureAwait(false);
+        else
+            code = await RunInstallerAsync(file, useRunAs: !alreadyElevated, ct).ConfigureAwait(false);
+
+        if (code == 0)
+            return ActionResult.Ok("Драйверы Рутокен установлены (5.4.0.0)");
+        if (code == -1223)
+            return ActionResult.Fail("Установка отменена в окне UAC. Подтвердите повышение прав " +
+                "или введите учётные данные администратора на вкладке «Настройка».");
+        if (code == 740)
+            return ActionResult.Fail("Для установки драйверов нужны права администратора. " +
+                "Подтвердите UAC или введите учётные данные администратора.");
+        return ActionResult.Fail("Установщик драйверов завершился с кодом " + code);
     }
 
     /// <summary>Загрузка через curl.exe: надёжнее при больших файлах, чем веб-клиент PowerShell.</summary>
@@ -100,16 +112,28 @@ public sealed class InstallRutokenDriversAction : SetupActionBase
         if (useRunAs)
             psi.Verb = "runas";
 
-        using var process = Process.Start(psi)
-            ?? throw new InvalidOperationException("Не удалось запустить установщик драйверов");
-        var wait = process.WaitForExitAsync(ct);
-        var completed = await Task.WhenAny(wait, Task.Delay(TimeSpan.FromMinutes(10), ct)).ConfigureAwait(false);
-        if (completed != wait)
+        Process? process;
+        try
         {
-            try { process.Kill(entireProcessTree: true); } catch { }
-            return -1;
+            process = Process.Start(psi);
         }
-        await wait.ConfigureAwait(false);
-        return process.ExitCode;
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            return -1223; // пользователь отказал в UAC
+        }
+        if (process == null)
+            throw new InvalidOperationException("Не удалось запустить установщик драйверов");
+        using (process)
+        {
+            var wait = process.WaitForExitAsync(ct);
+            var completed = await Task.WhenAny(wait, Task.Delay(TimeSpan.FromMinutes(10), ct)).ConfigureAwait(false);
+            if (completed != wait)
+            {
+                try { process.Kill(entireProcessTree: true); } catch { }
+                return -1;
+            }
+            await wait.ConfigureAwait(false);
+            return process.ExitCode;
+        }
     }
 }
