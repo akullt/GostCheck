@@ -19,4 +19,9 @@
     <ProjectReference Include="..\GostCheck.Diagnostics\GostCheck.Diagnostics.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Логотип ПСБ из образца "Ярлык ПСБ.webp", встроен в сборку -->
+    <EmbeddedResource Include="Resources\PsbLogo.png" LogicalName="GostCheck.App.Resources.PsbLogo.png" />
+  </ItemGroup>
+
 </Project>

@@ -29,6 +29,8 @@ internal class ChromeForm : Form
     private const int BorderSlop = 8;
     private const int WsThickFrame = 0x00040000;
 
+    private static readonly Image? LogoImage = LoadLogoImage();
+
     private readonly Panel _titleBar;
     private readonly Label _titleLabel;
     private readonly Panel _titleButtons;
@@ -82,26 +84,19 @@ internal class ChromeForm : Form
         if (showMaximizeButton)
             _titleBar.DoubleClick += (_, _) => ToggleMaximize();
 
-        var logo = new Panel
+        // Логотип ПСБ из образца "Ярлык ПСБ.webp" (встроен в сборку).
+        var logo = new PictureBox
         {
-            Location = new Point(12, 8),
-            Size = new Size(24, 20),
-            BackColor = Theme.Orange,
-        };
-        var logoText = new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = "ПСБ",
-            Font = Theme.Logo,
-            ForeColor = Color.White,
-            TextAlign = ContentAlignment.MiddleCenter,
+            Location = new Point(12, 7),
+            Size = new Size(22, 22),
+            SizeMode = PictureBoxSizeMode.Zoom,
             BackColor = Color.Transparent,
-            UseCompatibleTextRendering = true,
         };
-        logoText.MouseDown += OnTitleBarMouseDown;
+        if (LogoImage != null)
+            logo.Image = LogoImage;
+        logo.MouseDown += OnTitleBarMouseDown;
         if (showMaximizeButton)
-            logoText.DoubleClick += (_, _) => ToggleMaximize();
-        logo.Controls.Add(logoText);
+            logo.DoubleClick += (_, _) => ToggleMaximize();
 
         _titleLabel = new Label
         {
@@ -308,6 +303,18 @@ internal class ChromeForm : Form
             _maximizeButton.Text = "❐";
             _toolTip.SetToolTip(_maximizeButton, "Восстановить");
         }
+    }
+
+    private static Image? LoadLogoImage()
+    {
+        using var stream = typeof(ChromeForm).Assembly.GetManifestResourceStream(
+            "GostCheck.App.Resources.PsbLogo.png");
+        if (stream == null) return null;
+
+        var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        copy.Position = 0;
+        return Image.FromStream(copy);
     }
 
     private void LayoutTitle()
