@@ -21,29 +21,23 @@ public sealed class InstallRutokenPluginAction : SetupActionBase
     protected override async Task<ActionResult> ExecuteCoreAsync(Action<string> report, CancellationToken ct)
     {
         using var http = DownloadHelper.CreateHttpClient(Proxy);
-        report("Поиск ссылки на Рутокен Плагин 4.12.2.0");
-        string html = await DownloadHelper.GetTextAsync(http, DocumentationUrl, ct).ConfigureAwait(false);
-        var links = DownloadHelper.ExtractLinks(html, DocumentationUrl)
-            .Where(u => u.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
-                     || u.EndsWith(".msi", StringComparison.OrdinalIgnoreCase))
-            .Where(u => u.Contains("rutoken", StringComparison.OrdinalIgnoreCase)
-                     || u.Contains("rtp", StringComparison.OrdinalIgnoreCase)
-                     || u.Contains("4.12.2.0"))
+        report("Поиск Рутокен Плагина через API документации ДБО");
+        var files = await DboFileApi.GetFilesAsync(http, ct).ConfigureAwait(false);
+        var candidates = files
+            .Where(f => f.Extension.Equals("msi", StringComparison.OrdinalIgnoreCase)
+                     && f.Name.Contains("RutokenPlugin", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(f => Math.Abs(f.Size - 5L * 1024 * 1024))
             .ToList();
+        if (candidates.Count == 0)
+            return ActionResult.Fail("Установщик Рутокен Плагина не найден в каталоге файлов ДБО");
 
-        if (links.Count == 0)
-            return ActionResult.Fail(
-                "Ссылка на установщик не найдена на странице ДБО (требуется авторизация). " +
-                "Откройте страницу вручную: " + DocumentationUrl);
-
-        string url = links.FirstOrDefault(u => u.Contains("4.12.2.0")) ?? links[0];
-        report("Скачивание: " + url);
+        var selected = candidates[0];
+        report($"Выбран файл {selected.Name} ({selected.Id}, {selected.Size} байт)");
+        byte[] bytes = await DboFileApi.DownloadAsync(http, selected.Id, ct).ConfigureAwait(false);
         string dir = Path.Combine(Path.GetTempPath(), "GostCheck");
         Directory.CreateDirectory(dir);
-        string file = Path.Combine(dir, "RutokenPlugin" + Path.GetExtension(url));
-        await File.WriteAllBytesAsync(file,
-            await DownloadHelper.DownloadAsync(http, url, ct, report).ConfigureAwait(false), ct)
-            .ConfigureAwait(false);
+        string file = Path.Combine(dir, "RutokenPlugin.msi");
+        await File.WriteAllBytesAsync(file, bytes, ct).ConfigureAwait(false);
 
         var signature = await DownloadHelper.VerifyAuthenticodeAsync(file, ct).ConfigureAwait(false);
         if (!signature.Valid)
@@ -61,11 +55,11 @@ public sealed class InstallRutokenPluginAction : SetupActionBase
 
     private static async Task<int> RunInstallerCoreAsync(string file, CancellationToken ct)
     {
-        var psi = new ProcessStartInfo(file)
+        var psi = new ProcessStartInfo("msiexec.exe")
         {
             UseShellExecute = false,
             CreateNoWindow = true,
-            Arguments = "/S",
+            Arguments = $"/i \"{file}\" /qn /norestart",
         };
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("Не удалось запустить установщик");
         var wait = process.WaitForExitAsync(ct);
@@ -77,51 +71,6 @@ public sealed class InstallRutokenPluginAction : SetupActionBase
         }
         await wait.ConfigureAwait(false);
         return process.ExitCode;
-    }
-}
-
-/// <summary>Установка расширения «Адаптер Рутокен Плагин» через политику браузера.</summary>
-public sealed class InstallRutokenExtensionAction : SetupActionBase
-{
-    private const string ExtensionId = "ohedcglhbbfdgaogjhcclacoccbagkjg";
-    private const string CrxUrl = "https://clients2.google.com/service/update2/crx?response=redirect" +
-        "&prodversion=999.0.0.0&acceptformat=crx2,crx3&x=id%3D" + ExtensionId + "%26uc";
-    private const string PolicyKey = @"Software\Policies\Yandex\YandexBrowser\ExtensionInstallForcelist";
-
-    public InstallRutokenExtensionAction(ActionDefinition definition, ActionJournal journal,
-        ProxySettings? proxy)
-        : base(definition.Name, definition.RelatedCheckNumber, journal, proxy)
-    {
-    }
-
-    protected override async Task<ActionResult> ExecuteCoreAsync(Action<string> report, CancellationToken ct)
-    {
-        using var http = DownloadHelper.CreateHttpClient(Proxy);
-        report("Проверка доступности CRX расширения");
-        using (var response = await http.GetAsync(CrxUrl, HttpCompletionOption.ResponseHeadersRead, ct)
-                   .ConfigureAwait(false))
-            response.EnsureSuccessStatusCode();
-
-        using var key = Registry.CurrentUser.CreateSubKey(PolicyKey);
-        if (key == null)
-            return ActionResult.Fail("Не удалось открыть политику браузера в HKCU");
-
-        string previous = key.GetValue("1") as string ?? string.Empty;
-        string value = ExtensionId + ";" + CrxUrl;
-        try
-        {
-            key.SetValue("1", value, RegistryValueKind.String);
-            report("Политика ExtensionInstallForcelist задана");
-            return ActionResult.Ok(
-                "Расширение будет установлено при следующем запуске Яндекс Браузера. " +
-                "Проверьте версию 1.1.0.0 повторным тестом.");
-        }
-        catch (Exception ex)
-        {
-            if (!string.IsNullOrEmpty(previous)) key.SetValue("1", previous, RegistryValueKind.String);
-            else key.DeleteValue("1", false);
-            return ActionResult.Fail("Не удалось задать политику расширения: " + ex.Message);
-        }
     }
 }
 
@@ -140,17 +89,15 @@ public sealed class InstallRootCertificatesAction : SetupActionBase
     protected override async Task<ActionResult> ExecuteCoreAsync(Action<string> report, CancellationToken ct)
     {
         using var http = DownloadHelper.CreateHttpClient(Proxy);
-        report("Поиск сертификатов УЦ на странице ДБО");
-        string html = await DownloadHelper.GetTextAsync(http, DocumentationUrl, ct).ConfigureAwait(false);
-        var links = DownloadHelper.ExtractLinks(html, DocumentationUrl)
-            .Where(u => u.EndsWith(".cer", StringComparison.OrdinalIgnoreCase)
-                     || u.EndsWith(".crt", StringComparison.OrdinalIgnoreCase)
-                     || u.EndsWith(".p7b", StringComparison.OrdinalIgnoreCase))
+        report("Поиск корневых сертификатов через API документации ДБО");
+        var files = await DboFileApi.GetFilesAsync(http, ct).ConfigureAwait(false);
+        var certificates = files
+            .Where(f => f.Extension.Equals("cer", StringComparison.OrdinalIgnoreCase)
+                     || f.Extension.Equals("crt", StringComparison.OrdinalIgnoreCase)
+                     || f.Extension.Equals("p7b", StringComparison.OrdinalIgnoreCase))
             .ToList();
-        if (links.Count == 0)
-            return ActionResult.Fail(
-                "Сертификаты на странице ДБО не найдены (требуется авторизация). " +
-                "Откройте страницу вручную: " + DocumentationUrl);
+        if (certificates.Count == 0)
+            return ActionResult.Fail("Сертификаты УЦ не найдены в каталоге файлов ДБО");
 
         var added = new List<string>();
         using var store = new X509Store(StoreName.Root, StoreLocation.CurrentUser);
@@ -158,10 +105,10 @@ public sealed class InstallRootCertificatesAction : SetupActionBase
         try
         {
             int count = 0;
-            foreach (string url in links)
+            foreach (var certFile in certificates)
             {
-                report("Скачивание " + url);
-                byte[] bytes = await DownloadHelper.DownloadAsync(http, url, ct, report).ConfigureAwait(false);
+                report($"Скачивание сертификата {certFile.Name} ({certFile.Id})");
+                byte[] bytes = await DboFileApi.DownloadAsync(http, certFile.Id, ct).ConfigureAwait(false);
                 var collection = new X509Certificate2Collection();
                 collection.Import(bytes);
                 foreach (var cert in collection)
