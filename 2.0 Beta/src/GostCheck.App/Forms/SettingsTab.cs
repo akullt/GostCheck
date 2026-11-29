@@ -277,10 +277,10 @@ internal sealed class SettingsTab : UserControl
         foreach (var button in _buttons)
         {
             var definition = (ActionDefinition)button.Tag!;
+            // Если все устранимые проверки зелёные — никакая кнопка не подсвечивается.
             button.Primary = !definition.ExcludeFromRecommendation
-                && (firstFailed < 0
-                    ? definition.Id == "install-browser"
-                    : definition.RelatedCheckNumber == firstFailed);
+                && firstFailed >= 0
+                && definition.RelatedCheckNumber == firstFailed;
         }
     }
 
