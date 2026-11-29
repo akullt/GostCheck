@@ -36,6 +36,10 @@ public static class SetupActionCatalog
             "cryptopro" => new OpenUrlAction(definition, journal),
             "install-browser" => new InstallYandexBrowserAction(definition, journal, proxy),
             "configure-browser" => new ConfigureYandexBrowserAction(definition, journal),
+            "rutoken-plugin" => new InstallRutokenPluginAction(definition, journal, proxy),
+            "rutoken-extension" => new InstallRutokenExtensionAction(definition, journal, proxy),
+            "root-certs" => new InstallRootCertificatesAction(definition, journal, proxy),
+            "crl" => new InstallCrlAction(definition, journal, proxy),
             _ => new PendingSetupAction(definition, journal, proxy),
         };
 

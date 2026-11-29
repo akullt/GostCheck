@@ -36,6 +36,21 @@ public class SetupActionTests
     }
 
     [Fact]
+    public void Catalog_CreatesConcreteImplementationForEveryButton()
+    {
+        var journal = new ActionJournal();
+        var proxy = new ProxySettings();
+
+        foreach (var definition in SetupActionCatalog.Definitions)
+        {
+            var action = SetupActionCatalog.Create(definition, journal, proxy);
+            Assert.DoesNotContain("Pending", action.GetType().Name);
+            Assert.Equal(definition.Name, action.Name);
+            Assert.Equal(definition.RelatedCheckNumber, action.RelatedCheckNumber);
+        }
+    }
+
+    [Fact]
     public void BrowserConfigHelper_EnablesGostWithoutLosingOtherSettings()
     {
         const string json = "{\"ssl\":{\"other\":true},\"browser\":{\"theme\":\"dark\"}}";
