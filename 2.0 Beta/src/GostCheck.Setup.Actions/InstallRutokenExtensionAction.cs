@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 using System.Windows.Automation;
 using GostCheck.Diagnostics;
 
@@ -7,8 +8,7 @@ namespace GostCheck.Setup.Actions;
 /// <summary>
 /// Устанавливает расширение «Адаптер Рутокен Плагин» 1.1.0.0 через страницу
 /// Chrome Web Store в Яндекс Браузере. Политика ExtensionInstallForcelist
-/// в обычном браузере блокируется, а правка профиля сбрасывается Protect,
-/// поэтому используется штатный UI установки расширения.
+/// блокируется в обычном браузере, а правка профиля сбрасывается Protect.
 /// </summary>
 public sealed class InstallRutokenExtensionAction : SetupActionBase
 {
@@ -41,41 +41,17 @@ public sealed class InstallRutokenExtensionAction : SetupActionBase
 
         try
         {
-            AutomationElement? window = await WaitForBrowserWindowAsync(ct).ConfigureAwait(false);
-            if (window == null)
-                return ActionResult.Fail("Окно Яндекс Браузера не появилось за отведённое время");
-
-            DismissRestorePrompt(window);
-
-            var install = await FindElementAsync(window, "Установить", ct).ConfigureAwait(false);
-            if (install == null)
-                return ActionResult.Fail("Кнопка «Установить» не найдена на странице расширения");
-
-            report("Нажатие «Установить» в магазине расширений");
-            try
-            {
-                InvokeElement(install);
-            }
-            catch (Exception ex)
-            {
-                return ActionResult.Fail("Не удалось нажать «Установить»: " + ex.Message);
-            }
-
-            // В некоторых сборках показывается подтверждение браузера.
-            var confirm = await FindElementAsync(window, "Добавить расширение", ct, waitMs: 3000)
-                .ConfigureAwait(false);
-            if (confirm != null)
-            {
-                try { InvokeElement(confirm); }
-                catch { }
-            }
+            var uiResult = StaRunner.Run(() => ClickInstallInBrowser(ct));
+            if (!string.IsNullOrEmpty(uiResult.Error))
+                return ActionResult.Fail(uiResult.Error);
+            report(uiResult.Message);
 
             string userData = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "Yandex", "YandexBrowser", "User Data");
             string extensionsRoot = Path.Combine(userData, "Default", "Extensions", ExtensionId);
 
-            for (int i = 0; i < 40; i++)
+            for (int i = 0; i < 60; i++)
             {
                 if (Directory.Exists(extensionsRoot))
                 {
@@ -99,7 +75,85 @@ public sealed class InstallRutokenExtensionAction : SetupActionBase
             try { browser.CloseMainWindow(); } catch { }
             await Task.Delay(500).ConfigureAwait(false);
             try { if (!browser.HasExited) browser.Kill(entireProcessTree: true); } catch { }
+            foreach (var process in Process.GetProcessesByName("browser"))
+            {
+                try { process.Kill(entireProcessTree: true); } catch { }
+            }
         }
+    }
+
+    private static UiClickResult ClickInstallInBrowser(CancellationToken ct)
+    {
+        AutomationElement? window = null;
+        for (int i = 0; i < 60 && window == null; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            foreach (AutomationElement candidate in AutomationElement.RootElement.FindAll(
+                         TreeScope.Children, Condition.TrueCondition))
+            {
+                if (candidate.Current.ClassName.Contains("Chrome_Yandex_WidgetWin", StringComparison.Ordinal))
+                {
+                    window = candidate;
+                    break;
+                }
+            }
+            if (window == null) Thread.Sleep(500);
+        }
+        if (window == null)
+            return new UiClickResult(false, "", "Окно Яндекс Браузера не появилось");
+
+        DismissRestorePrompt(window);
+
+        var install = FindElement(window, "Установить", 30000, ct);
+        if (install == null)
+            return new UiClickResult(false, "", "Кнопка «Установить» не найдена на странице расширения");
+
+        try
+        {
+            InvokeElement(install);
+        }
+        catch (Exception ex)
+        {
+            return new UiClickResult(false, "", "Не удалось нажать «Установить»: " + ex.Message);
+        }
+
+        var confirm = FindElement(window, "Добавить расширение", 4000, ct);
+        if (confirm != null)
+        {
+            try { InvokeElement(confirm); } catch { }
+        }
+
+        return new UiClickResult(true, "Кнопка «Установить» нажата", "");
+    }
+
+    private static void DismissRestorePrompt(AutomationElement window)
+    {
+        var element = FindElement(window, "Нет", 4000, CancellationToken.None);
+        if (element == null) return;
+        try { InvokeElement(element); } catch { }
+    }
+
+    private static AutomationElement? FindElement(AutomationElement window, string name,
+        int waitMs, CancellationToken ct)
+    {
+        var condition = new PropertyCondition(AutomationElement.NameProperty, name);
+        int attempts = Math.Max(1, waitMs / 500);
+        for (int i = 0; i < attempts; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var element = window.FindFirst(TreeScope.Descendants, condition);
+            if (element != null) return element;
+            Thread.Sleep(500);
+        }
+        return null;
+    }
+
+    private static void InvokeElement(AutomationElement element)
+    {
+        if (element.GetCurrentPattern(InvokePattern.Pattern) is InvokePattern pattern)
+            pattern.Invoke();
+        else
+            throw new InvalidOperationException("InvokePattern недоступен для " + element.Current.Name);
     }
 
     private static string? FindBrowserPath()
@@ -116,50 +170,27 @@ public sealed class InstallRutokenExtensionAction : SetupActionBase
         return candidates.FirstOrDefault(File.Exists);
     }
 
-    private static async Task<AutomationElement?> WaitForBrowserWindowAsync(CancellationToken ct)
+    private sealed record UiClickResult(bool Clicked, string Message, string Error);
+
+    /// <summary>UI Automation требует STA — выполняем работу в отдельном потоке.</summary>
+    private static class StaRunner
     {
-        for (int i = 0; i < 60; i++)
+        public static T Run<T>(Func<T> action)
         {
-            var windows = AutomationElement.RootElement.FindAll(TreeScope.Children,
-                Condition.TrueCondition);
-            foreach (AutomationElement window in windows)
+            T result = default!;
+            Exception? error = null;
+            var thread = new Thread(() =>
             {
-                if (window.Current.ClassName.Contains("Chrome_Yandex_WidgetWin", StringComparison.Ordinal))
-                    return window;
-            }
-            await Task.Delay(500, ct).ConfigureAwait(false);
+                try { result = action(); }
+                catch (Exception ex) { error = ex; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.IsBackground = true;
+            thread.Start();
+            thread.Join();
+            if (error != null)
+                ExceptionDispatchInfo.Capture(error).Throw();
+            return result;
         }
-        return null;
-    }
-
-    private static void DismissRestorePrompt(AutomationElement window)
-    {
-        var condition = new PropertyCondition(AutomationElement.NameProperty, "Нет");
-        var element = window.FindFirst(TreeScope.Descendants, condition);
-        if (element == null) return;
-        try { InvokeElement(element); }
-        catch { }
-    }
-
-    private static void InvokeElement(AutomationElement element)
-    {
-        if (element.GetCurrentPattern(InvokePattern.Pattern) is InvokePattern pattern)
-            pattern.Invoke();
-        else
-            throw new InvalidOperationException("InvokePattern недоступен для " + element.Current.Name);
-    }
-
-    private static async Task<AutomationElement?> FindElementAsync(AutomationElement window,
-        string name, CancellationToken ct, int waitMs = 15000)
-    {
-        var condition = new PropertyCondition(AutomationElement.NameProperty, name);
-        int attempts = Math.Max(1, waitMs / 500);
-        for (int i = 0; i < attempts; i++)
-        {
-            var element = window.FindFirst(TreeScope.Descendants, condition);
-            if (element != null) return element;
-            await Task.Delay(500, ct).ConfigureAwait(false);
-        }
-        return null;
     }
 }
