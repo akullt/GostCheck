@@ -2,7 +2,7 @@
 
 ## Резюме
 
-`C:\Intel\GostCheckFresh` — git-репозиторий (`feature/single-file-publish`, origin
+`C:\Intel\GostCheckFresh` — git-репозиторий (`feature/v2.0-beta`, origin
 `https://github.com/akullt/GostCheck.git`) утилиты **GostCheck** для Windows 10/11.
 Реализованы GUI (`GostCheck.App`) и консоль (`GostCheck.Core`), общая логика вынесена
 в `GostCheck.Diagnostics`. Есть xUnit-тесты, WiX MSI, профили публикации и протокол испытаний.
@@ -19,8 +19,10 @@ GostCheck.sln
 ├── src/
 │   ├── GostCheck.Diagnostics/     # ICheck, CheckResult, CheckRunner, CheckCatalog,
 │   │   │                          # Checks/* (14), TxtReportWriter, ProxySettings,
-│   │   │                          # ProxyConnector, IProxyAware, SecretCleaner
-│   │   ├── Properties/PublishProfiles/
+│   │   │                          # ProxyConnector, IProxyAware, SecretCleaner,
+│   │   │                          # CryptoProVersion
+│   ├── GostCheck.Setup.Actions/   # 8 действий настройки, Elevation, SecureTemp,
+│   │   │                          # загрузка и проверка подписей
 │   ├── GostCheck.Core/            # консоль: Program.cs + профили публикации
 │   └── GostCheck.App/             # WinForms: Program, Forms/*, Controls/*
 │       ├── Forms/                 # ChromeForm, ConsentForm, MainForm,
@@ -29,11 +31,11 @@ GostCheck.sln
 │       ├── Theme.cs               # палитра #1A2B6D/#F26522/#F5F7FA, Segoe UI
 │       ├── app.manifest           # asInvoker, PerMonitorV2 через csproj
 │       └── Properties/PublishProfiles/
-├── tests/GostCheck.Tests/         # SmokeTests, ProxyTests (8 тестов)
+├── tests/GostCheck.Tests/         # 7 классов, 32 теста
 ├── spikes/GostSpike/              # спайк TLS-ГОСТ 0xFF85
 ├── installer/GostCheck.Installer/ # GostCheck.Installer.wixproj, Product.wxs
 ├── scripts/Sign-Release.ps1       # Authenticode SHA-256 + timestamp
-├── Documents/Протокол_испытаний.md
+├── Documents/Протокол_функционального_тестирования_2.0_beta.md
 ├── README.md, KODA.md, .gitignore
 └── publish/                       # игнорируется git; артефакты публикации
 ```
@@ -46,7 +48,7 @@ GostCheck.sln
 | `CheckRunner.cs` | Параллельно сетевые, последовательно локальные; `IProgress` + `onCheckStarted` |
 | `ProxyConnector.cs` | Прямой TCP или HTTP CONNECT с Basic-auth и таймаутами |
 | `SecretCleaner.cs` | Обнуление копий секретов через `CryptographicOperations.ZeroMemory` |
-| `GostCheck.App/Forms/MainForm.cs` | Окно ≈25% рабочей области активного монитора, 3 вкладки, футер, печать отчёта |
+| `GostCheck.App/Forms/MainForm.cs` | Окно ≈25% рабочей области активного монитора, 4 вкладки, футер, печать отчёта |
 | `ChromeForm.cs` | Без рамки; drag, resize через `WM_NCHITTEST`, кнопки свернуть/развернуть, DPI-хук |
 | `TestingTab.cs` / `CheckLed.cs` | 14 диодов в 2 столбца; жёлтое мигание только во время теста |
 | `ProxyTab.cs` | Чекбокс/адрес/порт/логин/пароль, только в памяти |
