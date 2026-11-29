@@ -152,26 +152,37 @@ internal sealed class SettingsTab : UserControl
             Font = Theme.Small,
             ForeColor = Theme.TextMuted,
             AutoSize = false,
-            Dock = DockStyle.Left,
-            Width = 160,
+            Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
         };
-        _cancel = new UiButton(ButtonKind.Outline, "Отмена").WithAutoWidth(90);
-        _cancel.Dock = DockStyle.Right;
+        _cancel = new UiButton(ButtonKind.Outline, "Отмена");
+        _cancel.Dock = DockStyle.Fill;
         _cancel.Enabled = false;
-        _openReport = new UiButton(ButtonKind.Secondary, "Открыть отчёт").WithAutoWidth(130);
-        _openReport.Dock = DockStyle.Right;
+        _openReport = new UiButton(ButtonKind.Secondary, "Открыть отчёт");
+        _openReport.Dock = DockStyle.Fill;
         _openReport.Click += (_, _) => PrintReportRequested?.Invoke(this, EventArgs.Empty);
 
-        var actionRow = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
-        actionRow.Controls.Add(_cancel);
-        actionRow.Controls.Add(_openReport);
-        actionRow.Controls.Add(_journalLabel);
+        // Явные колонки вместо Dock.Right — кнопки не обрезаются при любом размере окна.
+        var actionRow = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1,
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+        };
+        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
+        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
+        actionRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+        actionRow.Controls.Add(_journalLabel, 0, 0);
+        actionRow.Controls.Add(WrapCell(_cancel), 1, 0);
+        actionRow.Controls.Add(WrapCell(_openReport), 2, 0);
 
         var resultGrid = new TableLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = 86,
+            Height = 110,
             ColumnCount = 1,
             RowCount = 4,
             BackColor = Theme.ButtonBarBackground,
@@ -207,6 +218,14 @@ internal sealed class SettingsTab : UserControl
         base.OnVisibleChanged(e);
         if (Visible) RefreshAccents();
     }
+
+    private static Panel WrapCell(Control control) => new()
+    {
+        Dock = DockStyle.Fill,
+        Padding = new Padding(3, 2, 3, 2),
+        BackColor = Color.Transparent,
+        Controls = { control },
+    };
 
     private static Label NewLabel(string text) => new()
     {

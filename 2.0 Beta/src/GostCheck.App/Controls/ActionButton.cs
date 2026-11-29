@@ -5,9 +5,16 @@ namespace GostCheck.App.Controls;
 /// <summary>Кнопка действия с простой пиктограммой и фиксированной высотой.</summary>
 internal sealed class ActionButton : Button
 {
+    private readonly string _displayText;
+
     public ActionButton(string text, SetupIcon icon, bool primary)
     {
-        Text = text;
+        // Базовый Button сам рисует Text по центру — он «просвечивал» под
+        // нашей собственной надписью с иконкой. Отдаём доступное имя через
+        // AccessibleName, а текст рисуем только в OnPaint.
+        _displayText = text;
+        Text = string.Empty;
+        AccessibleName = text;
         Icon = icon;
         Primary = primary;
         AutoSize = false;
@@ -114,7 +121,7 @@ internal sealed class ActionButton : Button
         }
 
         var textRect = new Rectangle(28, 0, Width - 32, Height);
-        TextRenderer.DrawText(g, Text, Font, textRect,
+        TextRenderer.DrawText(g, _displayText, Font, textRect,
             Enabled ? Color.White : Theme.Blend(Color.White, BackColor, 0.45f),
             TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
     }
