@@ -1,19 +1,20 @@
-using System.Text.Json.Nodes;
+﻿using System.Diagnostics;
+using System.Windows.Automation;
 using GostCheck.Diagnostics;
-using Microsoft.Win32;
 
 namespace GostCheck.Setup.Actions;
 
 /// <summary>
-/// Устанавливает расширение «Адаптер Рутокен Плагин» 1.1.0.0 из CRX в профили
-/// Яндекс Браузера и дополнительно задаёт политику автозагрузки.
+/// Устанавливает расширение «Адаптер Рутокен Плагин» 1.1.0.0 через страницу
+/// Chrome Web Store в Яндекс Браузере. Политика ExtensionInstallForcelist
+/// в обычном браузере блокируется, а правка профиля сбрасывается Protect,
+/// поэтому используется штатный UI установки расширения.
 /// </summary>
 public sealed class InstallRutokenExtensionAction : SetupActionBase
 {
     public const string ExtensionId = "ohedcglhbbfdgaogjhcclacoccbagkjg";
-    private const string CrxUrl = "https://clients2.google.com/service/update2/crx?response=redirect" +
-        "&prodversion=999.0.0.0&acceptformat=crx2,crx3&x=id%3D" + ExtensionId + "%26uc";
-    private const string PolicyKey = @"Software\Policies\Yandex\YandexBrowser\ExtensionInstallForcelist";
+    private const string StoreUrl =
+        "https://chromewebstore.google.com/detail/ohedcglhbbfdgaogjhcclacoccbagkjg";
 
     public InstallRutokenExtensionAction(ActionDefinition definition, ActionJournal journal,
         ProxySettings? proxy)
@@ -27,94 +28,138 @@ public sealed class InstallRutokenExtensionAction : SetupActionBase
             return ActionResult.Fail("Закройте Яндекс Браузер перед установкой расширения (запущен: "
                 + string.Join(", ", running) + ")");
 
-        using var http = DownloadHelper.CreateHttpClient(Proxy);
-        report("Скачивание CRX расширения");
-        byte[] crx = await DownloadHelper.DownloadAsync(http, CrxUrl, ct, report).ConfigureAwait(false);
-        string version = CrxHelper.ExtractVersion(crx);
-        if (version != "1.1.0.0")
-            return ActionResult.Fail("Получена версия расширения " + version + ", ожидалась 1.1.0.0");
+        string? browserPath = FindBrowserPath();
+        if (browserPath == null)
+            return ActionResult.Fail("Не найден исполняемый файл Яндекс Браузера");
 
-        string unpacked = Path.Combine(Path.GetTempPath(), "GostCheck", "Extension", ExtensionId);
-        if (Directory.Exists(unpacked)) Directory.Delete(unpacked, true);
-        CrxHelper.ExtractTo(crx, unpacked);
-        report("Распакована версия " + version);
-
-        string userData = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Yandex", "YandexBrowser", "User Data");
-        if (!Directory.Exists(userData))
-            return ActionResult.Fail("Не найден каталог профилей Яндекс Браузера: " + userData);
-
-        var backups = new Dictionary<string, string>();
-        string backupDir = Path.Combine(Path.GetTempPath(), "GostCheck", "Backup",
-            DateTime.Now.ToString("yyyyMMdd_HHmmss"));
-        Directory.CreateDirectory(backupDir);
-
-        void Backup(string path)
+        report("Открытие страницы расширения в Яндекс Браузере");
+        using var browser = Process.Start(new ProcessStartInfo(browserPath)
         {
-            if (!File.Exists(path) || backups.ContainsKey(path)) return;
-            string copy = Path.Combine(backupDir, Path.GetFileName(path) + "." + backups.Count);
-            File.Copy(path, copy, true);
-            backups[path] = copy;
-        }
+            UseShellExecute = false,
+            Arguments = "--force-renderer-accessibility --no-first-run \"" + StoreUrl + "\"",
+        }) ?? throw new InvalidOperationException("Не удалось запустить Яндекс Браузер");
 
         try
         {
-            var manifestNode = JsonNode.Parse(File.ReadAllText(Path.Combine(unpacked, "manifest.json")))!;
-            int updated = 0;
-            foreach (string profile in Directory.GetDirectories(userData))
+            AutomationElement? window = await WaitForBrowserWindowAsync(ct).ConfigureAwait(false);
+            if (window == null)
+                return ActionResult.Fail("Окно Яндекс Браузера не появилось за отведённое время");
+
+            DismissRestorePrompt(window);
+
+            var install = await FindElementAsync(window, "Установить", ct).ConfigureAwait(false);
+            if (install == null)
+                return ActionResult.Fail("Кнопка «Установить» не найдена на странице расширения");
+
+            report("Нажатие «Установить» в магазине расширений");
+            try
             {
-                string name = Path.GetFileName(profile);
-                if (name != "Default" && !name.StartsWith("Profile ", StringComparison.Ordinal))
-                    continue;
-
-                string targetDir = Path.Combine(profile, "Extensions", ExtensionId, version);
-                Directory.CreateDirectory(targetDir);
-                foreach (string file in Directory.GetFiles(unpacked, "*", SearchOption.AllDirectories))
-                {
-                    string relative = Path.GetRelativePath(unpacked, file);
-                    string dest = Path.Combine(targetDir, relative);
-                    Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-                    File.Copy(file, dest, true);
-                }
-
-                foreach (string fileName in new[] { "Preferences", "Secure Preferences" })
-                {
-                    string path = Path.Combine(profile, fileName);
-                    if (!File.Exists(path)) continue;
-                    Backup(path);
-                    var root = JsonNode.Parse(File.ReadAllText(path)) ?? new JsonObject();
-                    var extensions = root["extensions"] as JsonObject ?? new JsonObject();
-                    var settings = extensions["settings"] as JsonObject ?? new JsonObject();
-                    var entry = settings[ExtensionId] as JsonObject ?? new JsonObject();
-                    entry["state"] = 1;
-                    entry["location"] = 1;
-                    entry["path"] = version;
-                    entry["manifest"] = manifestNode.DeepClone();
-                    entry.Remove("disable_reasons");
-                    settings[ExtensionId] = entry;
-                    extensions["settings"] = settings;
-                    root["extensions"] = extensions;
-                    File.WriteAllText(path, root.ToJsonString());
-                    updated++;
-                }
+                InvokeElement(install);
+            }
+            catch (Exception ex)
+            {
+                return ActionResult.Fail("Не удалось нажать «Установить»: " + ex.Message);
             }
 
-            // Политика — дополнительный способ автозагрузки при запуске браузера.
-            using (var key = Registry.CurrentUser.CreateSubKey(PolicyKey))
-                key?.SetValue("1", ExtensionId + ";" + CrxUrl, RegistryValueKind.String);
+            // В некоторых сборках показывается подтверждение браузера.
+            var confirm = await FindElementAsync(window, "Добавить расширение", ct, waitMs: 3000)
+                .ConfigureAwait(false);
+            if (confirm != null)
+            {
+                try { InvokeElement(confirm); }
+                catch { }
+            }
 
-            report("Обновлено профилей: " + updated);
-            return ActionResult.Ok("Расширение 1.1.0.0 установлено в " + updated
-                + " профиль(ей). Для применения требуется перезапуск Яндекс Браузера.");
+            string userData = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Yandex", "YandexBrowser", "User Data");
+            string extensionsRoot = Path.Combine(userData, "Default", "Extensions", ExtensionId);
+
+            for (int i = 0; i < 40; i++)
+            {
+                if (Directory.Exists(extensionsRoot))
+                {
+                    string? version = Directory.GetDirectories(extensionsRoot)
+                        .Select(Path.GetFileName)
+                        .FirstOrDefault();
+                    if (!string.IsNullOrEmpty(version))
+                    {
+                        string manifest = Path.Combine(extensionsRoot, version, "manifest.json");
+                        if (File.Exists(manifest) && File.ReadAllText(manifest).Contains("1.1.0.0"))
+                            return ActionResult.Ok("Расширение 1.1.0.0 установлено через магазин расширений");
+                    }
+                }
+                await Task.Delay(500, ct).ConfigureAwait(false);
+            }
+
+            return ActionResult.Fail("Расширение не появилось в профиле браузера после установки");
         }
-        catch (Exception ex)
+        finally
         {
-            foreach (var (original, copy) in backups)
-            {
-                try { File.Copy(copy, original, true); } catch { }
-            }
-            return ActionResult.Fail("Не удалось установить расширение, изменения откачены: " + ex.Message);
+            try { browser.CloseMainWindow(); } catch { }
+            await Task.Delay(500).ConfigureAwait(false);
+            try { if (!browser.HasExited) browser.Kill(entireProcessTree: true); } catch { }
         }
+    }
+
+    private static string? FindBrowserPath()
+    {
+        string[] candidates =
+        {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                "Yandex", "YandexBrowser", "Application", "browser.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                "Yandex", "YandexBrowser", "Application", "browser.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Yandex", "YandexBrowser", "Application", "browser.exe"),
+        };
+        return candidates.FirstOrDefault(File.Exists);
+    }
+
+    private static async Task<AutomationElement?> WaitForBrowserWindowAsync(CancellationToken ct)
+    {
+        for (int i = 0; i < 60; i++)
+        {
+            var windows = AutomationElement.RootElement.FindAll(TreeScope.Children,
+                Condition.TrueCondition);
+            foreach (AutomationElement window in windows)
+            {
+                if (window.Current.ClassName.Contains("Chrome_Yandex_WidgetWin", StringComparison.Ordinal))
+                    return window;
+            }
+            await Task.Delay(500, ct).ConfigureAwait(false);
+        }
+        return null;
+    }
+
+    private static void DismissRestorePrompt(AutomationElement window)
+    {
+        var condition = new PropertyCondition(AutomationElement.NameProperty, "Нет");
+        var element = window.FindFirst(TreeScope.Descendants, condition);
+        if (element == null) return;
+        try { InvokeElement(element); }
+        catch { }
+    }
+
+    private static void InvokeElement(AutomationElement element)
+    {
+        if (element.GetCurrentPattern(InvokePattern.Pattern) is InvokePattern pattern)
+            pattern.Invoke();
+        else
+            throw new InvalidOperationException("InvokePattern недоступен для " + element.Current.Name);
+    }
+
+    private static async Task<AutomationElement?> FindElementAsync(AutomationElement window,
+        string name, CancellationToken ct, int waitMs = 15000)
+    {
+        var condition = new PropertyCondition(AutomationElement.NameProperty, name);
+        int attempts = Math.Max(1, waitMs / 500);
+        for (int i = 0; i < attempts; i++)
+        {
+            var element = window.FindFirst(TreeScope.Descendants, condition);
+            if (element != null) return element;
+            await Task.Delay(500, ct).ConfigureAwait(false);
+        }
+        return null;
     }
 }
