@@ -35,6 +35,7 @@ public static class SetupActionCatalog
         {
             "cryptopro" => new OpenUrlAction(definition, journal),
             "install-browser" => new InstallYandexBrowserAction(definition, journal, proxy),
+            "configure-browser" => new ConfigureYandexBrowserAction(definition, journal),
             _ => new PendingSetupAction(definition, journal, proxy),
         };
 

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using GostCheck.Diagnostics;
 using GostCheck.Setup.Actions;
 using Xunit;
@@ -32,6 +33,31 @@ public class SetupActionTests
 
         Assert.IsType<InstallYandexBrowserAction>(browser);
         Assert.IsType<OpenUrlAction>(cryptopro);
+    }
+
+    [Fact]
+    public void BrowserConfigHelper_EnablesGostWithoutLosingOtherSettings()
+    {
+        const string json = "{\"ssl\":{\"other\":true},\"browser\":{\"theme\":\"dark\"}}";
+
+        var updated = JsonNode.Parse(BrowserConfigHelper.EnableGost(json))!;
+
+        Assert.Equal(1, updated["ssl"]!["tlsgost"]!["enabled"]!.GetValue<int>());
+        Assert.True(updated["ssl"]!["other"]!.GetValue<bool>());
+        Assert.Equal("dark", updated["browser"]!["theme"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void BrowserConfigHelper_EnablesExtensionAndClearsDisableReasons()
+    {
+        const string json = "{\"extensions\":{\"settings\":{\"abc\":{\"state\":0,\"disable_reasons\":5,\"path\":\"p\"}}}}";
+
+        var updated = JsonNode.Parse(BrowserConfigHelper.EnableExtension(json, "abc"))!;
+        var entry = updated["extensions"]!["settings"]!["abc"]!;
+
+        Assert.Equal(1, entry["state"]!.GetValue<int>());
+        Assert.Null(entry["disable_reasons"]);
+        Assert.Equal("p", entry["path"]!.GetValue<string>());
     }
 
     [Fact]
