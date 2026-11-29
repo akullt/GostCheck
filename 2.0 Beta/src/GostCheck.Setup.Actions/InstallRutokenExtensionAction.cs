@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
-using System.Runtime.ExceptionServices;
-using System.Windows.Automation;
+using System.Text;
 using GostCheck.Diagnostics;
 
 namespace GostCheck.Setup.Actions;
@@ -41,10 +40,10 @@ public sealed class InstallRutokenExtensionAction : SetupActionBase
 
         try
         {
-            var uiResult = StaRunner.Run(() => ClickInstallInBrowser(ct));
-            if (!string.IsNullOrEmpty(uiResult.Error))
-                return ActionResult.Fail(uiResult.Error);
-            report(uiResult.Message);
+            report("Нажатие «Установить» в магазине расширений");
+            string clickResult = await ClickInstallAsync(ct).ConfigureAwait(false);
+            if (!clickResult.StartsWith("OK", StringComparison.Ordinal))
+                return ActionResult.Fail(clickResult);
 
             string userData = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -74,7 +73,6 @@ public sealed class InstallRutokenExtensionAction : SetupActionBase
         {
             try { browser.CloseMainWindow(); } catch { }
             await Task.Delay(500).ConfigureAwait(false);
-            try { if (!browser.HasExited) browser.Kill(entireProcessTree: true); } catch { }
             foreach (var process in Process.GetProcessesByName("browser"))
             {
                 try { process.Kill(entireProcessTree: true); } catch { }
@@ -82,78 +80,69 @@ public sealed class InstallRutokenExtensionAction : SetupActionBase
         }
     }
 
-    private static UiClickResult ClickInstallInBrowser(CancellationToken ct)
+    /// <summary>
+    /// UI Automation требует STA. Проверенный сценарий выполняется отдельным
+    /// процессом PowerShell (в отдельном STA-потоке), что исключает проблемы
+    /// вызовов из thread pool.
+    /// </summary>
+    private static async Task<string> ClickInstallAsync(CancellationToken ct)
     {
-        AutomationElement? window = null;
-        for (int i = 0; i < 60 && window == null; i++)
+        const string script = @"
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+function Find($root,$name){
+  $c=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty,$name)
+  return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$c)
+}
+try {
+  $browser=$null
+  for($i=0;$i -lt 60 -and -not $browser;$i++){
+    Start-Sleep -Milliseconds 500
+    $wins=[System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,[System.Windows.Automation.Condition]::TrueCondition)
+    foreach($w in $wins){ if($w.Current.ClassName -like 'Chrome_Yandex_WidgetWin*'){ $browser=$w; break } }
+  }
+  if(-not $browser){ Write-Output 'ERROR: окно браузера не найдено'; exit }
+  $no=Find $browser 'Нет'
+  if($no){ try { $no.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch {} }
+  $install=$null
+  for($i=0;$i -lt 60 -and -not $install;$i++){
+    $install=Find $browser 'Установить'
+    if(-not $install){ Start-Sleep -Milliseconds 500 }
+  }
+  if(-not $install){ Write-Output 'ERROR: кнопка Установить не найдена'; exit }
+  $install.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  Start-Sleep -Seconds 3
+  $confirm=Find $browser 'Добавить расширение'
+  if($confirm){ try { $confirm.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch {} }
+  Write-Output 'OK: кнопка Установить нажата'
+} catch { Write-Output ('ERROR: ' + $_.Exception.Message) }
+";
+
+        var psi = new ProcessStartInfo("powershell.exe")
         {
-            ct.ThrowIfCancellationRequested();
-            foreach (AutomationElement candidate in AutomationElement.RootElement.FindAll(
-                         TreeScope.Children, Condition.TrueCondition))
-            {
-                if (candidate.Current.ClassName.Contains("Chrome_Yandex_WidgetWin", StringComparison.Ordinal))
-                {
-                    window = candidate;
-                    break;
-                }
-            }
-            if (window == null) Thread.Sleep(500);
-        }
-        if (window == null)
-            return new UiClickResult(false, "", "Окно Яндекс Браузера не появилось");
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true,
+        };
+        psi.ArgumentList.Add("-NoProfile");
+        psi.ArgumentList.Add("-ExecutionPolicy");
+        psi.ArgumentList.Add("Bypass");
+        psi.ArgumentList.Add("-EncodedCommand");
+        psi.ArgumentList.Add(Convert.ToBase64String(Encoding.Unicode.GetBytes(script)));
 
-        DismissRestorePrompt(window);
-
-        var install = FindElement(window, "Установить", 30000, ct);
-        if (install == null)
-            return new UiClickResult(false, "", "Кнопка «Установить» не найдена на странице расширения");
-
-        try
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException("Не удалось запустить PowerShell");
+        string output = await process.StandardOutput.ReadToEndAsync(ct).ConfigureAwait(false);
+        string error = await process.StandardError.ReadToEndAsync(ct).ConfigureAwait(false);
+        var wait = process.WaitForExitAsync(ct);
+        var completed = await Task.WhenAny(wait, Task.Delay(60000, ct)).ConfigureAwait(false);
+        if (completed != wait)
         {
-            InvokeElement(install);
+            try { process.Kill(entireProcessTree: true); } catch { }
+            return "ERROR: таймаут автоматизации магазина";
         }
-        catch (Exception ex)
-        {
-            return new UiClickResult(false, "", "Не удалось нажать «Установить»: " + ex.Message);
-        }
-
-        var confirm = FindElement(window, "Добавить расширение", 4000, ct);
-        if (confirm != null)
-        {
-            try { InvokeElement(confirm); } catch { }
-        }
-
-        return new UiClickResult(true, "Кнопка «Установить» нажата", "");
-    }
-
-    private static void DismissRestorePrompt(AutomationElement window)
-    {
-        var element = FindElement(window, "Нет", 4000, CancellationToken.None);
-        if (element == null) return;
-        try { InvokeElement(element); } catch { }
-    }
-
-    private static AutomationElement? FindElement(AutomationElement window, string name,
-        int waitMs, CancellationToken ct)
-    {
-        var condition = new PropertyCondition(AutomationElement.NameProperty, name);
-        int attempts = Math.Max(1, waitMs / 500);
-        for (int i = 0; i < attempts; i++)
-        {
-            ct.ThrowIfCancellationRequested();
-            var element = window.FindFirst(TreeScope.Descendants, condition);
-            if (element != null) return element;
-            Thread.Sleep(500);
-        }
-        return null;
-    }
-
-    private static void InvokeElement(AutomationElement element)
-    {
-        if (element.GetCurrentPattern(InvokePattern.Pattern) is InvokePattern pattern)
-            pattern.Invoke();
-        else
-            throw new InvalidOperationException("InvokePattern недоступен для " + element.Current.Name);
+        await wait.ConfigureAwait(false);
+        string result = (output + "\n" + error).Trim();
+        return result.Length == 0 ? "ERROR: пустой ответ автоматизации" : result;
     }
 
     private static string? FindBrowserPath()
@@ -168,29 +157,5 @@ public sealed class InstallRutokenExtensionAction : SetupActionBase
                 "Yandex", "YandexBrowser", "Application", "browser.exe"),
         };
         return candidates.FirstOrDefault(File.Exists);
-    }
-
-    private sealed record UiClickResult(bool Clicked, string Message, string Error);
-
-    /// <summary>UI Automation требует STA — выполняем работу в отдельном потоке.</summary>
-    private static class StaRunner
-    {
-        public static T Run<T>(Func<T> action)
-        {
-            T result = default!;
-            Exception? error = null;
-            var thread = new Thread(() =>
-            {
-                try { result = action(); }
-                catch (Exception ex) { error = ex; }
-            });
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.IsBackground = true;
-            thread.Start();
-            thread.Join();
-            if (error != null)
-                ExceptionDispatchInfo.Capture(error).Throw();
-            return result;
-        }
     }
 }
