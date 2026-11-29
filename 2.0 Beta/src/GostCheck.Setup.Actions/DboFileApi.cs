@@ -38,10 +38,10 @@ public static class DboFileApi
 
     public static async Task<byte[]> DownloadAsync(HttpClient http, int fileId, CancellationToken ct)
     {
+        // Endpoint возвращает бинарное тело (Content-Type application/x-msdownload,
+        // application/pkix-cert и т.п.). В HAR оно закодировано в base64 только
+        // потому, что таков формат HAR.
         string url = $"{BaseUrl}/{fileId}/fileContent";
-        string text = (await http.GetStringAsync(url, ct).ConfigureAwait(false)).Trim();
-        if (text.StartsWith("\"") && text.EndsWith("\""))
-            text = text.Substring(1, text.Length - 2);
-        return Convert.FromBase64String(text);
+        return await http.GetByteArrayAsync(url, ct).ConfigureAwait(false);
     }
 }
