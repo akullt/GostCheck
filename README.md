@@ -129,25 +129,5 @@ MSI устанавливается **для текущего пользоват�
 
 ---
 
-## Astra Linux (ветка `feature/astra-linux-adaptation`)
-
-Консольный PoC для Astra Linux 1.7 (x86_64): self-contained, без GUI и MSI.
-Все 14 проверок реализованы с Linux-аналогами: `dpkg-query`, файлы браузера в
-`~/.config/yandex-browser`, `/sys/bus/usb/devices`, хранилище сертификатов OpenSSL,
-`HttpClient`/`TcpClient`/`SslStream`. По умолчанию прокси не используется.
-
-```powershell
-dotnet publish src\GostCheck.Astra.Console\GostCheck.Astra.Console.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish\astra
-dotnet run --project tools\DebPackager\DebPackager.csproj -c Release -- publish\astra publish\astra\gostcheck_1.0.0_amd64.deb 1.0.0
-```
-
-Установка и запуск на Astra Linux:
-
-```bash
-sudo dpkg -i gostcheck_1.0.0_amd64.deb
-gostcheck
-```
-
-Отчёт сохраняется в `/tmp/GostCheck_Report_yyyyMMdd_HHmmss.txt`.
-Статус: PoC собран, `.deb` сформирован; на реальном АРМ Astra требуется стендовая
-проверка (КриптоПро CSP Linux, ГОСТ-провайдер OpenSSL, ключ Рутокен).
+Материалы по адаптации под Astra Linux (ветка `feature/astra-linux-adaptation`)
+находятся в папке [`Astra Linux 1.7`](Astra%20Linux%201.7/README.md).

@@ -1,4 +1,4 @@
-﻿Microsoft Visual Studio Solution File, Format Version 12.00
+Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31912.275
 MinimumVisualStudioVersion = 10.0.40219.1
@@ -18,13 +18,13 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "installer", "installer", "{
 EndProject
 Project("{B7DD6F7E-DEF8-4E67-B5B7-07EF123DB6F0}") = "GostCheck.Installer", "installer\GostCheck.Installer\GostCheck.Installer.wixproj", "{BD8AE193-C02F-4A2F-90C2-6133D9B9D610}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GostCheck.Astra.Diagnostics", "src\GostCheck.Astra.Diagnostics\GostCheck.Astra.Diagnostics.csproj", "{5819E9EC-F9EF-4F56-B2F8-0B0E27494E2C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GostCheck.Astra.Diagnostics", "Astra Linux 1.7\src\GostCheck.Astra.Diagnostics\GostCheck.Astra.Diagnostics.csproj", "{5819E9EC-F9EF-4F56-B2F8-0B0E27494E2C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GostCheck.Astra.Console", "src\GostCheck.Astra.Console\GostCheck.Astra.Console.csproj", "{D63DE403-E035-46F9-8CFD-8A9A610BAF5E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GostCheck.Astra.Console", "Astra Linux 1.7\src\GostCheck.Astra.Console\GostCheck.Astra.Console.csproj", "{D63DE403-E035-46F9-8CFD-8A9A610BAF5E}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{F8D37107-C3F3-4B79-BCCF-1425662FE3BE}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DebPackager", "tools\DebPackager\DebPackager.csproj", "{39BC40AB-160C-4CE0-864C-ECC026C6E99B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DebPackager", "Astra Linux 1.7\tools\DebPackager\DebPackager.csproj", "{39BC40AB-160C-4CE0-864C-ECC026C6E99B}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
