@@ -6,6 +6,10 @@
     <DefaultCulture>ru-RU</DefaultCulture>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Текст лицензии для стандартного диалога WelcomeEulaDlg вместо Lorem ipsum -->
+    <BindVariable Include="WixUILicenseRtf=License.rtf" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
     <WixExtension Include="WixToolset.UI.wixext">
       <HintPath>$(NuGetPackageRoot)wixtoolset.ui.wixext\5.0.2\wixext5\WixToolset.UI.wixext.dll</HintPath>

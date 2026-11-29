@@ -18,7 +18,7 @@ param(
 
     [string]$Exe = 'publish\app-win-x64\GostCheck.App.exe',
 
-    [string]$Msi = 'installer\GostCheck.Installer\bin\Release\GostCheck.Setup.msi'
+    [string]$Msi = 'installer\GostCheck.Installer\bin\Release\ru-ru\GostCheck.Setup.msi'
 )
 
 $ErrorActionPreference = 'Stop'

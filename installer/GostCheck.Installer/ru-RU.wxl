@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="ru-ru" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+
+  <!-- Common wizard buttons -->
+  <String Id="WixUIYes" Value="&amp;Да" />
+  <String Id="WixUINo" Value="&amp;Нет" />
+  <String Id="WixUICancel" Value="Отмена" />
+  <String Id="WixUIOK" Value="ОК" />
+  <String Id="WixUIRetry" Value="&amp;Повторить" />
+  <String Id="WixUIIgnore" Value="&amp;Пропустить" />
+  <String Id="WixUIExit" Value="В&amp;ыход" />
+  <String Id="WixUIBack" Value="&amp;Назад" />
+  <String Id="WixUINext" Value="&amp;Далее" />
+  <String Id="WixUIInstall" Value="&amp;Установить" />
+  <String Id="WixUIFinish" Value="&amp;Готово" />
+  <String Id="WixUIRemove" Value="&amp;Удалить" />
+  <String Id="WixUIUpdate" Value="&amp;Обновить" />
+  <String Id="WixUIChange" Value="&amp;Изменить" />
+  <String Id="WixUIRepair" Value="&amp;Восстановить" />
+  <String Id="WixUIReturn" Value="&amp;Возврат" />
+  <String Id="WixUIPrint" Value="&amp;Печать" />
+  <String Id="WixUIAccept" Value="Я &amp;принимаю условия лицензионного соглашения" />
+
+  <!-- Common wizard text -->
+  <String Id="WixUIErrorText" Value="Информация" />
+  <String Id="WixUIEulaTitle" Value="Прочитайте лицензионное соглашение [ProductName]" />
+  <String Id="WixUIEulaAccepted" Value="Я &amp;принимаю условия лицензионного соглашения" />
+  <String Id="WixUIWaitForCosting" Value="Подождите, пока мастер определит требуемое дисковое пространство." />
+  <String Id="WixUICancelDlgText" Value="Вы уверены, что хотите отменить установку [ProductName]?" />
+  <String Id="WixUIProgressTextInstalling" Value="Подождите, пока мастер устанавливает [ProductName]." />
+  <String Id="WixUIProgressTextChanging" Value="Подождите, пока мастер изменяет [ProductName]." />
+  <String Id="WixUIProgressTextRepairing" Value="Подождите, пока мастер восстанавливает [ProductName]." />
+  <String Id="WixUIProgressTextRemoving" Value="Подождите, пока мастер удаляет [ProductName]." />
+  <String Id="WixUIProgressTextUpdating" Value="Подождите, пока мастер обновляет [ProductName]." />
+  <String Id="WixUIProgressTitleInstalling" Value="Установка [ProductName]" />
+  <String Id="WixUIProgressTitleChanging" Value="Изменение [ProductName]" />
+  <String Id="WixUIProgressTitleRepairing" Value="Восстановление [ProductName]" />
+  <String Id="WixUIProgressTitleRemoving" Value="Удаление [ProductName]" />
+  <String Id="WixUIProgressTitleUpdating" Value="Обновление [ProductName]" />
+  <String Id="WixUIProgressDone" Value="Выполнено" />
+  <String Id="WixUIStatusLabel" Value="Состояние:" />
+
+  <!-- Welcome / exit dialogs -->
+  <String Id="WixUIWelcomeDlgTitle" Value="Мастер установки [ProductName]" />
+  <String Id="WixUIWelcomeDlgDescription" Value="Мастер установки установит [ProductName] на ваш компьютер. Нажмите «Далее», чтобы продолжить, или «Отмена», чтобы выйти из мастера." />
+  <String Id="WixUIExitDialogTitle" Value="Мастер установки [ProductName] завершён" />
+  <String Id="WixUIExitDialogDescription" Value="Нажмите кнопку «Готово», чтобы выйти из мастера установки." />
+  <String Id="WixUIMaintenanceWelcomeDlgTitle" Value="Мастер установки [ProductName]" />
+  <String Id="WixUIMaintenanceWelcomeDlgDescription" Value="Мастер позволяет изменить способ установки [ProductName] или удалить программу. Нажмите «Далее», чтобы продолжить, или «Отмена», чтобы выйти." />
+
+</WixLocalization>

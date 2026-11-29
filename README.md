@@ -61,12 +61,14 @@ dotnet publish src\GostCheck.Core\GostCheck.Core.csproj -p:PublishProfile=WinX64
 
 ```powershell
 dotnet build installer\GostCheck.Installer\GostCheck.Installer.wixproj -c Release
-msiexec /i installer\GostCheck.Installer\bin\Release\GostCheck.Setup.msi /qn
-msiexec /x installer\GostCheck.Installer\bin\Release\GostCheck.Setup.msi /qn
+msiexec /i installer\GostCheck.Installer\bin\Release\ru-ru\GostCheck.Setup.msi /qn
+msiexec /x installer\GostCheck.Installer\bin\Release\ru-ru\GostCheck.Setup.msi /qn
 ```
 
 MSI устанавливается **для текущего пользователя** в `%LOCALAPPDATA%\Programs\GostCheck`,
 создаёт ярлыки в меню «Пуск» и на Рабочем столе и проверяет наличие .NET 8 (Host 8.x).
+Мастер установки локализован на русский язык; вместо стандартного `Lorem ipsum` показывает
+лицензионное соглашение Freeware (вариант А из ТЗ) с разработчиком и заказчиком.
 Проверка установки/удаления выполнена на Windows 11 (exit 0, файлы и ярлыки удаляются).
 
 ## Подпись Authenticode
