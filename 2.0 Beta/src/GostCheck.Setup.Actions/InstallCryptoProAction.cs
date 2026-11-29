@@ -78,6 +78,7 @@ public sealed class InstallCryptoProAction : SetupActionBase
         report("Подпись CRYPTO-PRO LLC действительна. Тихая установка...");
 
         if (File.Exists(log)) File.Delete(log);
+        DateTime started = DateTime.Now.AddSeconds(-5);
 
         bool alreadyElevated = new WindowsPrincipal(WindowsIdentity.GetCurrent())
             .IsInRole(WindowsBuiltInRole.Administrator);
@@ -103,10 +104,23 @@ public sealed class InstallCryptoProAction : SetupActionBase
                 ". Журнал: " + log);
         }
 
-        // Бутстреппер может показать справку и завершиться с кодом 0, если передан
-        // неподдерживаемый параметр. Настоящая установка всегда пишет лог MSI.
-        if (!File.Exists(log) ||
-            !File.ReadAllText(log).Contains("completed successfully", StringComparison.OrdinalIgnoreCase))
+        // Бутстреппер может показать справку и завершиться с кодом 0. Настоящая
+        // установка всегда пишет лог MSI — наш или автоматический в Temp.
+        bool hasMsiLog =
+            File.Exists(log) && File.ReadAllText(log).Contains("completed successfully",
+                StringComparison.OrdinalIgnoreCase);
+        if (!hasMsiLog)
+        {
+            hasMsiLog = Directory.GetFiles(Path.GetTempPath(), "*.msi_*.log")
+                .Where(f => File.GetLastWriteTime(f) >= started)
+                .Any(f =>
+                {
+                    string text = File.ReadAllText(f);
+                    return text.Contains("completed successfully", StringComparison.OrdinalIgnoreCase)
+                        || text.Contains("успешно завершена", StringComparison.OrdinalIgnoreCase);
+                });
+        }
+        if (!hasMsiLog)
             return ActionResult.Fail("Установщик не выполнил установку (возможно, показан диалог справки). " +
                 "Проверьте журнал: " + log);
 
@@ -127,9 +141,22 @@ public sealed class InstallCryptoProAction : SetupActionBase
         "-norestart",            // не перезагружать компьютер
         "-noyandex",             // не устанавливать Яндекс Браузер из состава бандла
         "-lang", "rus",
+        // Бутстреппер не понимает вложенные кавычки: путь к логу должен быть без пробелов.
         "-cadesargs", "/qn /norestart",
-        "-args", "/qn /norestart KCLEVEL=1 /L*v \\\"" + log + "\\\"",
+        "-args", "/qn /norestart KCLEVEL=1 /L*v " + ShortPath(log),
     };
+
+    /// <summary>8.3-путь без пробелов — бутстреппер не экранирует вложенные кавычки.</summary>
+    private static string ShortPath(string path)
+    {
+        if (!path.Contains(' ')) return path;
+        var buffer = new System.Text.StringBuilder(1024);
+        uint length = GetShortPathName(path, buffer, (uint)buffer.Capacity);
+        return length > 0 ? buffer.ToString() : path;
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern uint GetShortPathName(string longPath, System.Text.StringBuilder shortPath, uint bufferSize);
 
     /// <summary>Чтение заголовка из файла, сохранённого curl через -D.</summary>
     public static string? ReadHeader(string headersFile, string name)

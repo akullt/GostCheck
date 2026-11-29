@@ -95,7 +95,8 @@ public class SetupActionTests
         Assert.True(index >= 0);
         string msiexec = args[index + 1];
         Assert.Contains("/qn /norestart KCLEVEL=1", msiexec);
-        Assert.Contains("/L*v \\\"" + @"C:\Temp\csp-install.log" + "\\\"", msiexec);
+        Assert.Contains("/L*v " + @"C:\Temp\csp-install.log", msiexec);
+        Assert.DoesNotContain("\\\"", msiexec);
     }
 
     [Fact]
