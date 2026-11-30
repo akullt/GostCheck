@@ -58,6 +58,7 @@ internal sealed class MainForm : ChromeForm
         _settingsTab = new SettingsTab(_actionJournal, _proxySettings, () => _testingTab.Results);
         _settingsTab.SwitchToTestingRequested += (_, _) => SelectTab(0);
         _settingsTab.PrintReportRequested += (_, _) => PrintReport();
+        _settingsTab.CloseRequested += (_, _) => Close();
         _proxyTab = new ProxyTab(_proxySettings);
         _aboutTab = new AboutTab();
 

@@ -21,6 +21,7 @@ internal sealed class SettingsTab : UserControl
     private readonly ProgressBar _progress;
     private readonly Button _cancel;
     private readonly Button _openReport;
+    private readonly UiButton _close;
     private readonly Label _journalLabel;
     private readonly CheckBox _useAdmin;
     private readonly Label _loginLabel;
@@ -163,23 +164,28 @@ internal sealed class SettingsTab : UserControl
         _openReport = new UiButton(ButtonKind.Secondary, "Открыть отчёт");
         _openReport.Dock = DockStyle.Fill;
         _openReport.Click += (_, _) => PrintReportRequested?.Invoke(this, EventArgs.Empty);
+        _close = new UiButton(ButtonKind.Outline, "Закрыть");
+        _close.Dock = DockStyle.Fill;
+        _close.Click += (_, _) => CloseRequested?.Invoke(this, EventArgs.Empty);
 
         // Явные колонки вместо Dock.Right — кнопки не обрезаются при любом размере окна.
         var actionRow = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 3,
+            ColumnCount = 4,
             RowCount = 1,
             BackColor = Color.Transparent,
             Margin = Padding.Empty,
         };
         actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
-        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
+        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
+        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
         actionRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
         actionRow.Controls.Add(_journalLabel, 0, 0);
         actionRow.Controls.Add(WrapCell(_cancel), 1, 0);
         actionRow.Controls.Add(WrapCell(_openReport), 2, 0);
+        actionRow.Controls.Add(WrapCell(_close), 3, 0);
 
         var resultGrid = new TableLayoutPanel
         {
@@ -214,6 +220,7 @@ internal sealed class SettingsTab : UserControl
 
     public event EventHandler? SwitchToTestingRequested;
     public event EventHandler? PrintReportRequested;
+    public event EventHandler? CloseRequested;
 
     protected override void OnVisibleChanged(EventArgs e)
     {
