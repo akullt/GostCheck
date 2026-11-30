@@ -91,7 +91,7 @@ internal sealed class AboutTab : UserControl
             "Контакты поддержки Банка и ДБО\n" +
             "ПАО «Банк ПСБ» — служба поддержки ДБО «PSB Corporate»:\n" +
             "• 8 800 222 00 05 (бесплатно по РФ)\n" +
-            "• +7 (495) 777 40 58 / +7 (495) 777 40 59\n" +
+            "• +7 (495) 777 40 59\n" +
             "• E-mail: corporate@psbank.ru"), 1, 0);
 
         return columns;
