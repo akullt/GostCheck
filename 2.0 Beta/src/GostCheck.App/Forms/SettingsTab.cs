@@ -18,8 +18,6 @@ internal sealed class SettingsTab : UserControl
     private readonly Label _status;
     private readonly Label _result;
     private readonly ToolTip _resultTip = new();
-    private Font? _fittedResultFont;
-    private bool _isFittingResult;
     private readonly ProgressBar _progress;
     private readonly Button _cancel;
     private readonly Button _openReport;
@@ -192,15 +190,14 @@ internal sealed class SettingsTab : UserControl
             BackColor = Theme.ButtonBarBackground,
             Padding = new Padding(12, 4, 12, 4),
         };
-        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
-        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
-        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 8));
-        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
+        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 14));
+        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
+        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 4));
+        resultGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         resultGrid.Controls.Add(_status, 0, 0);
         resultGrid.Controls.Add(_result, 0, 1);
         resultGrid.Controls.Add(_progress, 0, 2);
         resultGrid.Controls.Add(actionRow, 0, 3);
-        _result.SizeChanged += (_, _) => FitResultText(_result.Text);
 
         Controls.Add(grid);
         Controls.Add(resultGrid);
@@ -374,61 +371,6 @@ internal sealed class SettingsTab : UserControl
     {
         _resultTip.SetToolTip(_result, text);
         _result.Text = text;
-        FitResultText(text);
-    }
-
-    /// <summary>
-    /// Подгоняет размер шрифта под доступную область, чтобы сообщение выводилось
-    /// целиком без прокрутки и без обрезания.
-    /// </summary>
-    private void FitResultText(string text)
-    {
-        if (_isFittingResult) return;
-        _isFittingResult = true;
-        try
-        {
-            if (string.IsNullOrEmpty(text))
-            {
-                ReplaceResultFont(Theme.Small);
-                return;
-            }
-
-            Size bounds = _result.ClientSize;
-            if (bounds.Width <= 0 || bounds.Height <= 0)
-                return; // оставляем текущий шрифт — он ещё не освобождён
-
-            Font? fitted = null;
-            for (float size = Theme.Small.SizeInPoints; size >= 6.5f; size -= 0.5f)
-            {
-                var font = new Font(Theme.Small.FontFamily, size);
-                Size needed = TextRenderer.MeasureText(text, font, bounds,
-                    TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
-                if (needed.Height <= bounds.Height)
-                {
-                    fitted = font;
-                    break;
-                }
-                font.Dispose();
-            }
-
-            // Крайний случай: минимальный шрифт, полный текст — в подсказке.
-            fitted ??= new Font(Theme.Small.FontFamily, 6.5f);
-            ReplaceResultFont(fitted);
-        }
-        finally
-        {
-            _isFittingResult = false;
-        }
-    }
-
-    /// <summary>Назначает новый шрифт до освобождения предыдущего.</summary>
-    private void ReplaceResultFont(Font font)
-    {
-        Font? previous = _fittedResultFont;
-        _fittedResultFont = font == Theme.Small ? null : font;
-        _result.Font = font;
-        if (previous != null && !ReferenceEquals(previous, font))
-            previous.Dispose();
     }
 
     private void SetButtonsEnabled(bool enabled)
