@@ -91,5 +91,4 @@ sudo dpkg -r gostcheck
 
 ## 7. Поддержка
 
-ПАО «Банк ПСБ», ДБО «PSB Corporate»: 8 800 222 00 05, +7 (495) 777 40 58,
-+7 (495) 777 40 59, corporate@psbank.ru.
+ПАО «Банк ПСБ», ДБО «PSB Corporate»: 8 800 222 00 05, +7 (495) 777 40 59, corporate@psbank.ru.
