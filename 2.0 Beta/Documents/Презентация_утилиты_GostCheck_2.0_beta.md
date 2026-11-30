@@ -187,3 +187,7 @@ proxy, credential)` и вызывает `ISetupAction.ExecuteAsync(progress, ct)
 | `publish/relis/Installer_MSI/GostCheck.Setup.msi` | Установщик MSI (per-user) |
 
 Актуальные размеры и SHA256 — в разделе 32 протокола функционального тестирования.
+Для каждого варианта подготовлена отдельная инструкция:
+`Инструкция_Console_WinX64.md`, `Инструкция_Console_WinX86.md`,
+`Инструкция_GUI_Portable_WinX64.md`, `Инструкция_GUI_FrameworkDependent_WinX64.md`,
+`Инструкция_Installer_MSI.md`.
