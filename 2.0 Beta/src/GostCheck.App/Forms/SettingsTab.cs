@@ -387,18 +387,17 @@ internal sealed class SettingsTab : UserControl
         _isFittingResult = true;
         try
         {
-            _fittedResultFont?.Dispose();
-            _fittedResultFont = null;
             if (string.IsNullOrEmpty(text))
             {
-                _result.Font = Theme.Small;
+                ReplaceResultFont(Theme.Small);
                 return;
             }
 
             Size bounds = _result.ClientSize;
             if (bounds.Width <= 0 || bounds.Height <= 0)
-                return;
+                return; // оставляем текущий шрифт — он ещё не освобождён
 
+            Font? fitted = null;
             for (float size = Theme.Small.SizeInPoints; size >= 6.5f; size -= 0.5f)
             {
                 var font = new Font(Theme.Small.FontFamily, size);
@@ -406,21 +405,30 @@ internal sealed class SettingsTab : UserControl
                     TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
                 if (needed.Height <= bounds.Height)
                 {
-                    _fittedResultFont = font;
-                    _result.Font = font;
-                    return;
+                    fitted = font;
+                    break;
                 }
                 font.Dispose();
             }
 
             // Крайний случай: минимальный шрифт, полный текст — в подсказке.
-            _fittedResultFont = new Font(Theme.Small.FontFamily, 6.5f);
-            _result.Font = _fittedResultFont;
+            fitted ??= new Font(Theme.Small.FontFamily, 6.5f);
+            ReplaceResultFont(fitted);
         }
         finally
         {
             _isFittingResult = false;
         }
+    }
+
+    /// <summary>Назначает новый шрифт до освобождения предыдущего.</summary>
+    private void ReplaceResultFont(Font font)
+    {
+        Font? previous = _fittedResultFont;
+        _fittedResultFont = font == Theme.Small ? null : font;
+        _result.Font = font;
+        if (previous != null && !ReferenceEquals(previous, font))
+            previous.Dispose();
     }
 
     private void SetButtonsEnabled(bool enabled)
