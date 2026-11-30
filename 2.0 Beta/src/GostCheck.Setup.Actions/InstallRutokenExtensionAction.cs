@@ -27,7 +27,7 @@ public sealed class InstallRutokenExtensionAction : SetupActionBase
             return ActionResult.Fail("Закройте Яндекс Браузер перед установкой расширения (запущен: "
                 + string.Join(", ", running) + ")");
 
-        string? browserPath = FindBrowserPath();
+        string? browserPath = BrowserPathHelper.Find();
         if (browserPath == null)
             return ActionResult.Fail("Не найден исполняемый файл Яндекс Браузера");
 
@@ -160,17 +160,4 @@ try {
         return result.Length == 0 ? "ERROR: пустой ответ автоматизации" : result;
     }
 
-    private static string? FindBrowserPath()
-    {
-        string[] candidates =
-        {
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-                "Yandex", "YandexBrowser", "Application", "browser.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                "Yandex", "YandexBrowser", "Application", "browser.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Yandex", "YandexBrowser", "Application", "browser.exe"),
-        };
-        return candidates.FirstOrDefault(File.Exists);
-    }
 }
