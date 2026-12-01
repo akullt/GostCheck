@@ -4,6 +4,7 @@ using Xunit;
 namespace GostCheck.Tests;
 
 /// <summary>Тесты устойчивости оркестратора к ошибкам и отмене.</summary>
+[Trait("Group", "NoAgent")]
 public class CheckRunnerTests
 {
     [Fact]

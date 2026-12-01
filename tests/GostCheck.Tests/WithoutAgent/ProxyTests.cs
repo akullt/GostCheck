@@ -6,6 +6,7 @@ using Xunit;
 
 namespace GostCheck.Tests;
 
+[Trait("Group", "NoAgent")]
 public class ProxyTests
 {
     [Fact]

@@ -7,6 +7,7 @@ using Xunit;
 namespace GostCheck.Tests;
 
 /// <summary>Тесты таймаутов и отсутствия блокирующих вызовов в сетевых проверках.</summary>
+[Trait("Group", "NoAgent")]
 public class OptimizationTests
 {
     [Fact]

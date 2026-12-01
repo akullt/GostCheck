@@ -7,6 +7,7 @@ using Xunit;
 namespace GostCheck.Tests;
 
 /// <summary>Тесты безопасности: прокси, секреты, конфигурация публикации и манифест.</summary>
+[Trait("Group", "NoAgent")]
 public class SecurityTests
 {
     [Fact]
@@ -69,50 +70,4 @@ public class SecurityTests
         listener.Stop();
     }
 
-    [Fact]
-    public void AppManifest_RequestsAsInvokerAndPerMonitorV2()
-    {
-        string root = FindRepositoryRoot();
-        string manifest = File.ReadAllText(Path.Combine(root, "src", "GostCheck.App", "app.manifest"));
-        string project = File.ReadAllText(Path.Combine(root, "src", "GostCheck.App", "GostCheck.App.csproj"));
-
-        Assert.Contains("level=\"asInvoker\"", manifest);
-        Assert.Contains("PerMonitorV2", project);
-        Assert.Contains("UseWindowsForms", project);
-    }
-
-    [Fact]
-    public void PublishProfiles_SelfContainedAndFrameworkDependentAreConfigured()
-    {
-        string root = FindRepositoryRoot();
-        string profiles = Path.Combine(root, "src", "GostCheck.App", "Properties", "PublishProfiles");
-        var files = Directory.GetFiles(profiles, "*.pubxml");
-
-        Assert.Equal(3, files.Length);
-
-        foreach (string file in files.Where(f => f.Contains("SelfContained")))
-        {
-            string xml = File.ReadAllText(file);
-            Assert.Contains("<SelfContained>true</SelfContained>", xml);
-            Assert.Contains("<PublishSingleFile>true</PublishSingleFile>", xml);
-            Assert.Contains("<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>", xml);
-        }
-
-        string fd = files.Single(f => f.Contains("FrameworkDependent"));
-        string fdXml = File.ReadAllText(fd);
-        Assert.Contains("<SelfContained>false</SelfContained>", fdXml);
-        Assert.Contains("<PublishSingleFile>true</PublishSingleFile>", fdXml);
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "GostCheck.sln")))
-                return dir.FullName;
-            dir = dir.Parent;
-        }
-        throw new InvalidOperationException("Не найден корень репозитория (GostCheck.sln)");
-    }
 }

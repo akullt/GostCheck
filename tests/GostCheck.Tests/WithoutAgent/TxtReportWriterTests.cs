@@ -4,6 +4,7 @@ using Xunit;
 namespace GostCheck.Tests;
 
 /// <summary>Тесты новых и пограничных сценариев генератора отчёта.</summary>
+[Trait("Group", "NoAgent")]
 public class TxtReportWriterTests
 {
     [Fact]
