@@ -31,6 +31,16 @@ public sealed class InstallRutokenExtensionAction : SetupActionBase
         if (browserPath == null)
             return ActionResult.Fail("Не найден исполняемый файл Яндекс Браузера");
 
+        string userData = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Yandex", "YandexBrowser", "User Data");
+        string extensionsRoot = Path.Combine(userData, "Default", "Extensions", ExtensionId);
+        if (Directory.Exists(extensionsRoot) &&
+            Directory.GetDirectories(extensionsRoot).Any(v =>
+                File.Exists(Path.Combine(v, "manifest.json")) &&
+                File.ReadAllText(Path.Combine(v, "manifest.json")).Contains("1.1.0.0")))
+            return ActionResult.Ok("Расширение 1.1.0.0 уже установлено в Яндекс Браузере");
+
         report("Открытие страницы расширения в Яндекс Браузере");
         using var browser = Process.Start(new ProcessStartInfo(browserPath)
         {
@@ -44,11 +54,6 @@ public sealed class InstallRutokenExtensionAction : SetupActionBase
             string clickResult = await ClickInstallAsync(ct).ConfigureAwait(false);
             if (!clickResult.StartsWith("OK", StringComparison.Ordinal))
                 return ActionResult.Fail(clickResult);
-
-            string userData = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Yandex", "YandexBrowser", "User Data");
-            string extensionsRoot = Path.Combine(userData, "Default", "Extensions", ExtensionId);
 
             for (int i = 0; i < 60; i++)
             {
@@ -86,6 +91,7 @@ public sealed class InstallRutokenExtensionAction : SetupActionBase
     private static async Task<string> ClickInstallAsync(CancellationToken ct)
     {
         const string script = @"
+$ProgressPreference='SilentlyContinue'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 function Find($root,$name){
   $c=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty,$name)
@@ -103,10 +109,18 @@ try {
   if($no){ try { $no.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch {} }
   $install=$null
   for($i=0;$i -lt 60 -and -not $install;$i++){
-    $install=Find $browser 'Установить'
+    foreach($nm in @('Установить','Установить расширение','Добавить расширение','Подтвердить','Разрешить')){
+      $install=Find $browser $nm
+      if($install){ break }
+    }
+    # Если расширение уже установлено, магазин показывает «Удалить».
+    if(-not $install){
+      $remove=Find $browser 'Удалить'
+      if($remove){ Write-Output 'OK: расширение уже установлено в магазине'; exit }
+    }
     if(-not $install){ Start-Sleep -Milliseconds 500 }
   }
-  if(-not $install){ Write-Output 'ERROR: кнопка Установить не найдена'; exit }
+  if(-not $install){ Write-Output 'ERROR: кнопка установки расширения не найдена'; exit }
   $install.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
   # Яндекс Браузер показывает подтверждение с кнопкой «Установить расширение».
   $confirm=$null
@@ -137,6 +151,8 @@ try {
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
             CreateNoWindow = true,
         };
         psi.ArgumentList.Add("-NoProfile");
@@ -147,7 +163,8 @@ try {
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("Не удалось запустить PowerShell");
         string output = await process.StandardOutput.ReadToEndAsync(ct).ConfigureAwait(false);
-        string error = await process.StandardError.ReadToEndAsync(ct).ConfigureAwait(false);
+        // stderr содержит служебный CLIXML PowerShell — в результат не попадает.
+        _ = await process.StandardError.ReadToEndAsync(ct).ConfigureAwait(false);
         var wait = process.WaitForExitAsync(ct);
         var completed = await Task.WhenAny(wait, Task.Delay(60000, ct)).ConfigureAwait(false);
         if (completed != wait)
@@ -156,7 +173,10 @@ try {
             return "ERROR: таймаут автоматизации магазина";
         }
         await wait.ConfigureAwait(false);
-        string result = (output + "\n" + error).Trim();
+        string result = output.Split('\n')
+            .Select(line => line.Trim())
+            .FirstOrDefault(line => line.StartsWith("OK", StringComparison.Ordinal)
+                || line.StartsWith("ERROR", StringComparison.Ordinal)) ?? string.Empty;
         return result.Length == 0 ? "ERROR: пустой ответ автоматизации" : result;
     }
 
