@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:17890 https://corporate.psbank.ru https://corporate.psbank.ru:9443; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<title>Тест и настройка шифрованного канала TLS ГОСТ — GostCheck 1.1</title>
+<style>
+  :root {
+    --navy: #1a2b6d;
+    --navy-2: #243a8c;
+    --orange: #f26522;
+    --bg: #f3f5f9;
+    --card: #ffffff;
+    --text: #1b2437;
+    --muted: #65728a;
+    --line: #dbe2ee;
+    --green: #248a48;
+    --green-bg: #e7f6ec;
+    --red: #c0392b;
+    --red-bg: #fdecea;
+    --yellow: #d99a00;
+    --yellow-bg: #fff6d9;
+    --gray: #98a3b5;
+    --shadow: 0 10px 28px rgba(26, 43, 109, .08);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font: 14px/1.5 "Segoe UI", "Inter", Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    min-height: 100vh;
+  }
+  button, input { font: inherit; }
+  a { color: var(--navy); }
+  .app-header {
+    background: linear-gradient(120deg, var(--navy) 0%, #223a8f 65%, #2f4bb0 100%);
+    color: #fff;
+    padding: 20px 24px 18px;
+  }
+  .header-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .logo {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--orange);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -.5px;
+    flex: none;
+    box-shadow: 0 6px 16px rgba(0,0,0,.18);
+  }
+  .header-text { min-width: 240px; flex: 1; }
+  .header-text h1 {
+    margin: 0;
+    font-size: clamp(18px, 2.3vw, 24px);
+    line-height: 1.25;
+    font-weight: 650;
+    letter-spacing: -.2px;
+  }
+  .header-text p {
+    margin: 4px 0 0;
+    color: rgba(255,255,255,.78);
+    font-size: 12.5px;
+  }
+  .header-badge {
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 999px;
+    padding: 7px 13px;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255,255,255,.92);
+    background: rgba(255,255,255,.08);
+    white-space: nowrap;
+  }
+  .tabs {
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(26,43,109,.04);
+  }
+  .tabs-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .tab {
+    appearance: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 13px 16px 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab:hover { color: var(--navy); }
+  .tab.active { color: var(--navy); border-bottom-color: var(--orange); }
+  main { max-width: 1080px; margin: 20px auto 40px; padding: 0 24px; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .card-head h2 { margin: 0; font-size: 16px; color: var(--navy); }
+  .muted { color: var(--muted); font-size: 12px; }
+  .agent-panel {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 15px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--gray);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .agent-panel.online { border-left-color: var(--green); background: #f8fdf9; }
+  .agent-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--gray);
+    flex: none;
+    box-shadow: 0 0 0 4px rgba(152,163,181,.16);
+  }
+  .agent-panel.online .agent-dot {
+    background: var(--green);
+    box-shadow: 0 0 0 4px rgba(36,138,72,.14);
+  }
+  .agent-text { flex: 1; min-width: 240px; }
+  .agent-text strong { display: block; font-size: 14px; }
+  .agent-text span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .agent-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 9px 15px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background .15s ease, border-color .15s ease, opacity .15s ease;
+  }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--orange); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #d95618; }
+  .btn-secondary { background: var(--navy); color: #fff; }
+  .btn-secondary:hover:not(:disabled) { background: var(--navy-2); }
+  .btn-ghost { background: #fff; border-color: var(--line); color: var(--text); }
+  .btn-ghost:hover:not(:disabled) { border-color: #b9c5d9; background: #f8fafc; }
+  .btn-download { background: var(--navy); color: #fff; }
+  .btn-download:hover { background: var(--navy-2); }
+  .btn-small { padding: 7px 11px; font-size: 12px; }
+  .led-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .led {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    align-items: center;
+    gap: 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 10px;
+    background: #fbfcfe;
+    min-height: 44px;
+  }
+  .led-number {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    width: 18px;
+  }
+  .led-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #b9c2d1;
+    flex: none;
+  }
+  .led.is-running .led-dot { background: var(--yellow); animation: blink .8s infinite alternate; }
+  .led.is-success .led-dot { background: var(--green); }
+  .led.is-fail .led-dot { background: var(--red); }
+  .led.is-skipped .led-dot { background: #b9c2d1; }
+  .led-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    min-width: 0;
+  }
+  .led-message {
+    grid-column: 3 / -1;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.35;
+    margin-top: -2px;
+  }
+  .led-message:empty { display: none; }
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .2px;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #e9eef8;
+    color: var(--navy);
+    white-space: nowrap;
+  }
+  .badge.agent { background: #e8f5eb; color: #1f6b37; }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .status {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-left: 2px;
+  }
+  .status.is-error { color: var(--red); }
+  .status.is-ok { color: var(--green); }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 8px 9px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th {
+    background: #eef2f9;
+    color: var(--navy);
+    font-weight: 650;
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+  }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-variant-numeric: tabular-nums; color: var(--muted); width: 40px; }
+  td.status-cell { width: 112px; }
+  td.source-cell, td.time-cell { width: 90px; color: var(--muted); white-space: nowrap; }
+  .result-pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .result-pill.success { background: var(--green-bg); color: var(--green); }
+  .result-pill.fail { background: var(--red-bg); color: var(--red); }
+  .result-pill.skipped { background: #eef1f6; color: #5d6a80; }
+  .result-pill.running { background: var(--yellow-bg); color: #8a6200; }
+  details.result-details { margin-top: 5px; }
+  details.result-details summary {
+    cursor: pointer;
+    color: var(--navy);
+    font-size: 11.5px;
+    user-select: none;
+  }
+  details.result-details pre {
+    margin: 6px 0 0;
+    padding: 8px;
+    background: #f6f8fb;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: 11px/1.45 Consolas, "Courier New", monospace;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 220px;
+    overflow: auto;
+  }
+  .verdict { margin-top: 12px; }
+  .verdict-box {
+    border-radius: 8px;
+    padding: 11px 13px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .verdict-box.ok { background: var(--green-bg); color: var(--green); }
+  .verdict-box.bad { background: var(--red-bg); color: var(--red); }
+  .verdict-box.info { background: #eef3fb; color: var(--navy); font-weight: 600; }
+  .download-box {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: center;
+  }
+  .download-box h3 { margin: 0 0 6px; color: var(--navy); font-size: 15px; }
+  .download-box p { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .download-meta {
+    margin-top: 9px;
+    font-size: 11.5px;
+    color: var(--muted);
+    word-break: break-all;
+  }
+  .download-meta code { font-size: 11px; color: #3d4d67; }
+  .steps { margin: 12px 0 0; padding-left: 20px; color: var(--text); font-size: 12.5px; }
+  .steps li { margin: 5px 0; }
+  .note {
+    border-left: 3px solid #b9c8e5;
+    background: #f7f9fd;
+    padding: 9px 11px;
+    border-radius: 0 6px 6px 0;
+    color: #44516b;
+    font-size: 12px;
+    margin-top: 12px;
+  }
+  fieldset { border: 1px solid var(--line); border-radius: 9px; padding: 14px; margin: 0; }
+  legend { padding: 0 6px; color: var(--navy); font-weight: 650; font-size: 13px; }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 130px minmax(220px, 420px);
+    gap: 9px 12px;
+    align-items: center;
+  }
+  .form-grid label { color: var(--muted); font-size: 12.5px; }
+  .form-grid input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+  }
+  .form-grid input:focus { outline: 2px solid rgba(26,43,109,.18); border-color: #9fb0d3; }
+  .form-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .about-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .about-item {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 13px;
+    background: #fbfcfe;
+  }
+  .about-item h3 { margin: 0 0 6px; font-size: 13.5px; color: var(--navy); }
+  .about-item p, .about-item ul { margin: 0; font-size: 12.5px; color: #3f4c63; }
+  .about-item ul { padding-left: 18px; }
+  .group-table { margin-top: 12px; }
+  .footer {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 24px 30px;
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+  .footer p { margin: 4px 0; }
+  .hidden { display: none !important; }
+  @keyframes blink { from { opacity: .3; } to { opacity: 1; } }
+  @media (max-width: 760px) {
+    .app-header { padding: 16px; }
+    main { padding: 0 14px; margin-top: 14px; }
+    .tabs-inner { padding: 0 14px; }
+    .led-grid, .about-grid { grid-template-columns: 1fr; }
+    .download-box { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-grid label { margin-bottom: -4px; }
+    .card { padding: 14px; }
+    .agent-actions { width: 100%; }
+    .agent-actions .btn { flex: 1; }
+    .source-cell, .time-cell { display: none; }
+    th:nth-last-child(1), th:nth-last-child(2) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="logo" aria-hidden="true">G</div>
+    <div class="header-text">
+      <h1>Тест и настройка шифрованного канала TLS ГОСТ</h1>
+      <p>GostCheck 1.1 · веб-диагностика АРМ ДБО «PSB Corporate» · 14 параметров</p>
+    </div>
+    <div class="header-badge">Без авторизации · без записи файлов</div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Разделы">
+  <div class="tabs-inner" role="tablist">
+    <button class="tab active" type="button" role="tab" aria-selected="true" data-page="page-testing">Тестирование</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-page="page-proxy">Настройки прокси</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-page="page-about">О программе</button>
+  </div>
+</nav>
+
+<main>
+  <section class="page active" id="page-testing" role="tabpanel" aria-labelledby="tab-testing">
+    <div class="agent-panel" id="agentPanel">
+      <span class="agent-dot" aria-hidden="true"></span>
+      <div class="agent-text">
+        <strong id="agentTitle">Проверка локального агента…</strong>
+        <span id="agentHint">Для полного прогона нужен переносимый агент. Он не устанавливается в систему.</span>
+      </div>
+      <div class="agent-actions">
+        <a class="btn btn-download" href="download/GostCheck.Agent.exe" download>Скачать агент</a>
+        <a class="btn btn-ghost btn-small" href="#download-info">Как запустить</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Диагностика</h2>
+        <span class="muted">Диоды 01–14 · серый — не проверялся, жёлтый — выполняется, зелёный — успех, красный — ошибка</span>
+      </div>
+      <div class="led-grid" id="ledGrid" aria-live="polite"></div>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" id="btnRun">Тест</button>
+        <button class="btn btn-ghost" type="button" id="btnClear">Очистить</button>
+        <button class="btn btn-ghost" type="button" id="btnClose">Закрыть</button>
+        <span class="status" id="runStatus" role="status" aria-live="polite">Определение локального агента…</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Отчёт о диагностике</h2>
+        <span class="muted" id="reportSummary"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="reportTable">
+          <thead>
+            <tr>
+              <th>№</th>
+              <th>Проверка</th>
+              <th>Статус</th>
+              <th>Сообщение</th>
+              <th>Источник</th>
+              <th>Время</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+
+    <div class="card" id="download-info">
+      <div class="download-box">
+        <div>
+          <h3>Локальный агент — один файл, без установки</h3>
+          <p>
+            Агент выполняет 11 проверок, которые недоступны браузеру: реестр Windows, WMI,
+            хранилище сертификатов, ГОСТ-TLS и профиль Яндекс Браузера.
+          </p>
+          <ol class="steps">
+            <li>Скачайте <b>GostCheck.Agent.exe</b>.</li>
+            <li>Запустите файл двойным щелчком. Установка, права администратора и перезагрузка не нужны.</li>
+            <li>Вернитесь на эту страницу — агент определится автоматически. Нажмите «Тест».</li>
+          </ol>
+          <div class="note">
+            Windows SmartScreen может предупредить о неизвестном издателе: «Подробнее» → «Выполнить всё равно».
+            Агент не создаёт служб, не прописывается в автозапуск и не пишет файлы. Завершается кнопкой
+            «Закрыть», закрытием консольного окна или через 30 минут простоя.
+          </div>
+          <div class="download-meta" id="agentHash" aria-live="polite"></div>
+        </div>
+        <a class="btn btn-secondary" href="download/GostCheck.Agent.exe" download>Скачать GostCheck.Agent.exe</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-proxy" role="tabpanel" aria-labelledby="tab-proxy">
+    <div class="card">
+      <div class="card-head">
+        <h2>Настройки прокси</h2>
+        <span class="muted">Только в памяти агента</span>
+      </div>
+      <fieldset>
+        <legend>HTTP-прокси для сетевых проверок</legend>
+        <div class="form-grid">
+          <label for="proxyHost">Адрес</label>
+          <input id="proxyHost" type="text" placeholder="proxy.company.local" autocomplete="off" spellcheck="false">
+          <label for="proxyPort">Порт</label>
+          <input id="proxyPort" type="number" min="1" max="65535" value="8080" autocomplete="off">
+          <label for="proxyUser">Логин</label>
+          <input id="proxyUser" type="text" autocomplete="off" spellcheck="false">
+          <label for="proxyPassword">Пароль</label>
+          <input id="proxyPassword" type="password" autocomplete="new-password">
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-secondary" type="button" id="btnProxyApply">Применить</button>
+          <button class="btn btn-ghost" type="button" id="btnProxyClear">Очистить прокси</button>
+          <span class="status" id="proxyStatus" role="status" aria-live="polite"></span>
+        </div>
+      </fieldset>
+      <div class="note">
+        Прокси используется проверками 09–12. Пароль передаётся только локальному агенту по loopback,
+        хранится в памяти процесса и не попадает в отчёт, DOM или файлы. После применения поле пароля очищается.
+        Для работы прокси агент должен быть запущен.
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-about" role="tabpanel" aria-labelledby="tab-about">
+    <div class="card">
+      <div class="card-head">
+        <h2>О программе</h2>
+        <span class="muted">GostCheck 1.1 · веб-разработка</span>
+      </div>
+      <p>
+        Одностраничный документ для диагностики рабочего места ДБО «PSB Corporate» по 14 параметрам.
+        Авторизация не требуется, отчёт отображается на странице и не сохраняется в файлы.
+        Полный прогон 14/14 выполняется локальным агентом, который пользователь запускает вручную.
+      </p>
+      <div class="about-grid">
+        <div class="about-item">
+          <h3>Группа A — без агента</h3>
+          <p>Проверки, доступные сразу в браузере. Результат предварительный.</p>
+          <ul>
+            <li>01 — Яндекс Браузер (версия по User-Agent)</li>
+            <li>10 — порт 443</li>
+            <li>11 — порт 9443</li>
+          </ul>
+        </div>
+        <div class="about-item">
+          <h3>Группа B — с агентом</h3>
+          <p>Точные проверки Windows, браузера и ГОСТ-TLS. Требуют запуска GostCheck.Agent.exe.</p>
+          <ul>
+            <li>02–09 — ГОСТ в браузере, КриптоПро CSP, Рутокен, сертификаты, СОС/CRL</li>
+            <li>12–14 — TLS-ГОСТ, статус и версия адаптера Рутокен</li>
+          </ul>
+        </div>
+        <div class="about-item">
+          <h3>Безопасность</h3>
+          <ul>
+            <li>Агент слушает только 127.0.0.1:17890.</li>
+            <li>Разрешены только домены сайта; запросы с чужих источников отклоняются.</li>
+            <li>Состояние-changing запросы защищены одноразовым токеном процесса.</li>
+            <li>Нет установки, служб, автозапуска и записи файлов.</li>
+          </ul>
+        </div>
+        <div class="about-item">
+          <h3>Ограничения браузерной группы</h3>
+          <p>
+            Браузер не может читать реестр, WMI и локальные файлы браузера. Проверка 09 (СОС/CRL)
+            отнесена к агенту: CRL-адреса доступны только по HTTP, а HTTPS-страница блокирует такие
+            запросы как смешанное содержимое. Проверки 10/11 в браузере подтверждают только сетевую
+            доступность узла, но не ГОСТ-рукопожатие.
+          </p>
+        </div>
+      </div>
+      <div class="group-table">
+        <table>
+          <thead><tr><th>Группа</th><th>Проверки</th><th>Где выполняется</th><th>Точность</th></tr></thead>
+          <tbody>
+            <tr><td>A</td><td>01, 10, 11</td><td>Браузер</td><td>Предварительная</td></tr>
+            <tr><td>B</td><td>02–09, 12–14</td><td>Локальный агент</td><td>Точная, как в desktop 1.1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        Поддержка: 8 800 222 00 05 · +7 (495) 777 40 59 · corporate@psbank.ru
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>GostCheck 1.1 · «Тест и настройка шифрованного канала TLS ГОСТ» · веб-версия</p>
+  <p>Отчёт формируется в памяти страницы. Файлы на диск не записываются. Агент не устанавливается в ОС.</p>
+</footer>
+
+<script>
+'use strict';
+
+const AGENT = 'http://127.0.0.1:17890';
+const AGENT_TIMEOUT_MS = 180000;
+const POLL_INTERVAL_MS = 350;
+
+const CHECKS = [
+  { n: 1,  name: 'Яндекс Браузер (версия)', group: 'A' },
+  { n: 2,  name: 'ГОСТ в Яндекс Браузере', group: 'B' },
+  { n: 3,  name: 'КриптоПро CSP (наличие)', group: 'B' },
+  { n: 4,  name: 'КриптоПро CSP (версия)', group: 'B' },
+  { n: 5,  name: 'Рутокен Плагин', group: 'B' },
+  { n: 6,  name: 'Адаптер Рутокен: наличие', group: 'B' },
+  { n: 7,  name: 'Ключ Рутокен ЭЦП 3.0', group: 'B' },
+  { n: 8,  name: 'Корневые сертификаты', group: 'B' },
+  { n: 9,  name: 'СОС / CRL', group: 'B' },
+  { n: 10, name: 'Порт 443', group: 'A' },
+  { n: 11, name: 'Порт 9443', group: 'A' },
+  { n: 12, name: 'TLS-ГОСТ (порт 9443)', group: 'B' },
+  { n: 13, name: 'Адаптер Рутокен: статус', group: 'B' },
+  { n: 14, name: 'Адаптер Рутокен: версия', group: 'B' }
+];
+
+const CHECK_MAP = new Map(CHECKS.map(c => [c.n, c]));
+const state = {
+  agent: null,
+  agentChecking: false,
+  results: new Map(),
+  running: false,
+  activeRunId: null,
+  cancelPolling: false
+};
+
+const el = (id) => document.getElementById(id);
+
+function statusLabel(status) {
+  switch (status) {
+    case 'Success': return 'Успех';
+    case 'Fail': return 'Ошибка';
+    case 'Running': return 'Выполняется';
+    case 'Skipped': return 'Пропущено';
+    default: return 'Не проверялось';
+  }
+}
+
+function statusClass(status) {
+  switch (status) {
+    case 'Success': return 'success';
+    case 'Fail': return 'fail';
+    case 'Running': return 'running';
+    case 'Skipped': return 'skipped';
+    default: return 'skipped';
+  }
+}
+
+function setRunStatus(text, kind) {
+  const node = el('runStatus');
+  node.textContent = text || '';
+  node.classList.remove('is-error', 'is-ok');
+  if (kind === 'error') node.classList.add('is-error');
+  if (kind === 'ok') node.classList.add('is-ok');
+}
+
+function setProxyStatus(text, kind) {
+  const node = el('proxyStatus');
+  node.textContent = text || '';
+  node.classList.remove('is-error', 'is-ok');
+  if (kind === 'error') node.classList.add('is-error');
+  if (kind === 'ok') node.classList.add('is-ok');
+}
+
+function timeoutSignal(ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return { signal: controller.signal, cancel: () => clearTimeout(timer) };
+}
+
+function renderLeds() {
+  const grid = el('ledGrid');
+  grid.textContent = '';
+  for (const check of CHECKS) {
+    const row = document.createElement('div');
+    row.className = 'led';
+    row.id = 'led-' + check.n;
+    row.dataset.check = String(check.n);
+
+    const num = document.createElement('span');
+    num.className = 'led-number';
+    num.textContent = String(check.n).padStart(2, '0');
+
+    const dot = document.createElement('span');
+    dot.className = 'led-dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    const name = document.createElement('span');
+    name.className = 'led-name';
+    name.textContent = check.name;
+
+    const badge = document.createElement('span');
+    badge.className = 'badge' + (check.group === 'B' ? ' agent' : '');
+    badge.textContent = check.group === 'A' ? 'браузер' : 'агент';
+
+    const message = document.createElement('span');
+    message.className = 'led-message';
+
+    row.append(num, dot, name, badge, message);
+    grid.appendChild(row);
+  }
+}
+
+function applyLed(number, item) {
+  const row = el('led-' + number);
+  if (!row) return;
+  row.classList.remove('is-running', 'is-success', 'is-fail', 'is-skipped');
+  const status = item ? item.status : '';
+  if (status === 'Success') row.classList.add('is-success');
+  else if (status === 'Fail') row.classList.add('is-fail');
+  else if (status === 'Running') row.classList.add('is-running');
+  else if (status === 'Skipped') row.classList.add('is-skipped');
+
+  const message = row.querySelector('.led-message');
+  if (message) message.textContent = item && item.message ? item.message : '';
+}
+
+function setResult(item) {
+  if (!item || !CHECK_MAP.has(item.number)) return;
+  state.results.set(item.number, item);
+  applyLed(item.number, item);
+  renderReport();
+}
+
+function renderReport() {
+  const tbody = el('reportTable').querySelector('tbody');
+  tbody.textContent = '';
+
+  for (const check of CHECKS) {
+    const item = state.results.get(check.n);
+    if (!item) continue;
+
+    const tr = document.createElement('tr');
+
+    const num = document.createElement('td');
+    num.className = 'num';
+    num.textContent = String(check.n).padStart(2, '0');
+
+    const name = document.createElement('td');
+    name.textContent = item.name || check.name;
+
+    const status = document.createElement('td');
+    status.className = 'status-cell';
+    const pill = document.createElement('span');
+    pill.className = 'result-pill ' + statusClass(item.status);
+    pill.textContent = statusLabel(item.status);
+    status.appendChild(pill);
+
+    const message = document.createElement('td');
+    message.textContent = item.message || '';
+    if (item.details && Object.keys(item.details).length > 0) {
+      const details = document.createElement('details');
+      details.className = 'result-details';
+      const summary = document.createElement('summary');
+      summary.textContent = 'Подробности';
+      const pre = document.createElement('pre');
+      pre.textContent = JSON.stringify(item.details, null, 2);
+      details.append(summary, pre);
+      message.appendChild(details);
+    }
+
+    const source = document.createElement('td');
+    source.className = 'source-cell';
+    source.textContent = item.source || '—';
+
+    const time = document.createElement('td');
+    time.className = 'time-cell';
+    time.textContent = item.durationMs > 0 ? item.durationMs + ' мс' : '—';
+
+    tr.append(num, name, status, message, source, time);
+    tbody.appendChild(tr);
+  }
+
+  updateSummary();
+}
+
+function updateSummary() {
+  const all = [...state.results.values()];
+  const success = all.filter(x => x.status === 'Success').length;
+  const fail = all.filter(x => x.status === 'Fail').length;
+  const skipped = all.filter(x => x.status === 'Skipped').length;
+  const running = all.filter(x => x.status === 'Running').length;
+  const measured = success + fail;
+
+  el('reportSummary').textContent = all.length
+    ? `Проверено: ${measured} из 14 · успешно: ${success} · ошибок: ${fail}` +
+      (skipped ? ` · пропущено: ${skipped}` : '') +
+      (running ? ` · выполняется: ${running}` : '')
+    : '';
+
+  const verdict = el('verdict');
+  verdict.textContent = '';
+
+  if (all.length === 0) return;
+
+  const box = document.createElement('div');
+  if (measured === 14 && skipped === 0) {
+    box.className = 'verdict-box ' + (fail === 0 ? 'ok' : 'bad');
+    box.textContent = fail === 0
+      ? 'АРМ ГОТОВА К РАБОТЕ'
+      : `АРМ НЕ ГОТОВА К РАБОТЕ — ошибок: ${fail}`;
+  } else {
+    box.className = 'verdict-box info';
+    box.textContent = `Предварительный результат: проверено ${measured} из 14. ` +
+      'Для полного отчёта запустите локальный агент и повторите тест.';
+  }
+  verdict.appendChild(box);
+}
+
+function renderAgentPanel(online) {
+  const panel = el('agentPanel');
+  const title = el('agentTitle');
+  const hint = el('agentHint');
+  panel.classList.toggle('online', online);
+
+  if (online && state.agent) {
+    title.textContent = 'Локальный агент подключён';
+    hint.textContent = `Версия ${state.agent.version} · порт ${state.agent.port} · доступны все 14 проверок`;
+  } else {
+    title.textContent = 'Локальный агент не запущен';
+    hint.textContent = 'Доступны 3 проверки в браузере. Скачайте и запустите агент для полного прогона 14/14.';
+  }
+}
+
+async function checkAgent() {
+  if (state.agentChecking) return;
+  state.agentChecking = true;
+  const t = timeoutSignal(1800);
+  try {
+    const response = await fetch(AGENT + '/api/status', { cache: 'no-store', signal: t.signal });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+    if (!data || data.status !== 'ok' || !data.token) throw new Error('Некорректный ответ агента');
+    state.agent = data;
+    renderAgentPanel(true);
+  } catch {
+    state.agent = null;
+    renderAgentPanel(false);
+  } finally {
+    t.cancel();
+    state.agentChecking = false;
+  }
+}
+
+async function agentFetch(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (state.agent && state.agent.token) headers.set('X-Request-Token', state.agent.token);
+  if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+
+  const t = timeoutSignal(options.timeoutMs || 8000);
+  try {
+    return await fetch(AGENT + path, {
+      ...options,
+      headers,
+      cache: 'no-store',
+      signal: t.signal
+    });
+  } finally {
+    t.cancel();
+  }
+}
+
+async function readJson(response) {
+  try { return await response.json(); } catch { return null; }
+}
+
+async function probe(url, ms) {
+  const t = timeoutSignal(ms);
+  try {
+    const response = await fetch(url, {
+      mode: 'no-cors',
+      cache: 'no-store',
+      signal: t.signal
+    });
+    return response.type === 'opaque' || response.ok;
+  } catch {
+    return false;
+  } finally {
+    t.cancel();
+  }
+}
+
+async function runBrowserCheck(number) {
+  const check = CHECK_MAP.get(number);
+  if (!check) return;
+
+  if (number === 1) {
+    const match = navigator.userAgent.match(/YaBrowser\/([\d.]+)/i);
+    if (match) {
+      setResult({
+        number,
+        name: check.name,
+        status: 'Success',
+        message: `Яндекс Браузер ${match[1]} (предварительно, по User-Agent)`,
+        source: 'браузер',
+        durationMs: 0,
+        details: { 'User-Agent': navigator.userAgent }
+      });
+    } else {
+      setResult({
+        number,
+        name: check.name,
+        status: 'Fail',
+        message: 'Яндекс Браузер не определён по User-Agent. Откройте страницу в Яндекс Браузере.',
+        source: 'браузер',
+        durationMs: 0,
+        details: { 'User-Agent': navigator.userAgent }
+      });
+    }
+    return;
+  }
+
+  if (number === 10 || number === 11) {
+    const port = number === 10 ? 443 : 9443;
+    const url = `https://corporate.psbank.ru:${port}/`;
+    const started = performance.now();
+    const ok = await probe(url, 6000);
+    setResult({
+      number,
+      name: check.name,
+      status: ok ? 'Success' : 'Fail',
+      message: ok
+        ? `Узел corporate.psbank.ru:${port} отвечает (предварительно)`
+        : `Подключение к corporate.psbank.ru:${port} не удалось (предварительно)`,
+      source: 'браузер',
+      durationMs: Math.round(performance.now() - started),
+      details: { URL: url, Mode: 'no-cors (opaque)' }
+    });
+  }
+}
+
+async function runBrowserGroup() {
+  for (const check of CHECKS) {
+    if (check.group === 'A') {
+      applyLed(check.n, { status: 'Running', message: 'Выполняется…' });
+    }
+  }
+  await Promise.all([1, 10, 11].map(runBrowserCheck));
+
+  for (const check of CHECKS) {
+    if (check.group === 'B' && !state.results.has(check.n)) {
+      setResult({
+        number: check.n,
+        name: check.name,
+        status: 'Skipped',
+        message: 'Требуется локальный агент',
+        source: '—',
+        durationMs: 0,
+        details: {}
+      });
+    }
+  }
+}
+
+async function runAgentGroup() {
+  const start = await agentFetch('/api/checks/run', { method: 'POST' });
+  let data = await readJson(start);
+
+  if (start.status === 409 && data && data.runId) {
+    state.activeRunId = data.runId;
+    setRunStatus('Подключение к уже выполняющемуся прогону…');
+  } else if (!start.ok) {
+    throw new Error((data && data.error) || `Агент вернул HTTP ${start.status}`);
+  } else {
+    state.activeRunId = data.runId;
+  }
+
+  if (!state.activeRunId) throw new Error('Агент не вернул идентификатор прогона');
+
+  const startedAt = Date.now();
+  let lastCompleted = false;
+
+  while (!state.cancelPolling) {
+    if (Date.now() - startedAt > AGENT_TIMEOUT_MS) {
+      throw new Error('Превышено время ожидания прогона (3 минуты)');
+    }
+
+    const response = await agentFetch(`/api/checks/${state.activeRunId}/progress`);
+    if (!response.ok) {
+      const error = await readJson(response);
+      throw new Error((error && error.error) || `Прогресс недоступен: HTTP ${response.status}`);
+    }
+
+    const progress = await response.json();
+    for (const item of progress.items || []) setResult(item);
+
+    const measured = [...state.results.values()].filter(x =>
+      x.status === 'Success' || x.status === 'Fail').length;
+    setRunStatus(`Выполняется: проверено ${measured} из 14…`);
+
+    if (progress.completed) {
+      lastCompleted = true;
+      if (progress.error) throw new Error(progress.error);
+      break;
+    }
+
+    await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS));
+  }
+
+  if (!lastCompleted) return;
+
+  const response = await agentFetch(`/api/checks/${state.activeRunId}/results`);
+  if (!response.ok) {
+    const error = await readJson(response);
+    throw new Error((error && error.error) || `Результаты недоступны: HTTP ${response.status}`);
+  }
+
+  const results = await response.json();
+  for (const item of results.items || []) setResult(item);
+
+  const fail = [...state.results.values()].filter(x => x.status === 'Fail').length;
+  if (fail === 0) setRunStatus('Прогон завершён: все 14 проверок успешны', 'ok');
+  else setRunStatus(`Прогон завершён: ошибок ${fail}. Подробности в отчёте.`, 'error');
+}
+
+function clearResults() {
+  state.results.clear();
+  state.cancelPolling = true;
+  state.activeRunId = null;
+  for (const check of CHECKS) applyLed(check.n, null);
+  renderReport();
+}
+
+async function runTests() {
+  if (state.running) return;
+  state.running = true;
+  state.cancelPolling = false;
+  state.activeRunId = null;
+  el('btnRun').disabled = true;
+  el('btnClear').disabled = true;
+
+  clearResults();
+  state.cancelPolling = false;
+  setRunStatus('Проверка локального агента…');
+
+  try {
+    await checkAgent();
+
+    if (state.agent) {
+      setRunStatus('Агент подключён. Выполняется полный прогон 14 проверок…');
+      await runAgentGroup();
+    } else {
+      setRunStatus('Агент не запущен. Выполняются браузерные проверки группы A…');
+      await runBrowserGroup();
+      setRunStatus(
+        'Группа A выполнена. Для полного прогона скачайте и запустите GostCheck.Agent.exe.',
+        'error'
+      );
+    }
+  } catch (error) {
+    const message = error && error.message ? error.message : String(error);
+    setRunStatus('Ошибка: ' + message, 'error');
+  } finally {
+    state.running = false;
+    state.activeRunId = null;
+    el('btnRun').disabled = false;
+    el('btnClear').disabled = false;
+    updateSummary();
+  }
+}
+
+async function closeAgent() {
+  if (!state.agent) {
+    setRunStatus('Локальный агент не запущен.');
+    return;
+  }
+
+  setRunStatus('Завершение локального агента…');
+  try {
+    const response = await agentFetch('/api/shutdown', { method: 'POST' });
+    if (!response.ok) {
+      const error = await readJson(response);
+      throw new Error((error && error.error) || `HTTP ${response.status}`);
+    }
+    state.agent = null;
+    renderAgentPanel(false);
+    setRunStatus('Команда завершения отправлена. Консольное окно агента можно закрыть.', 'ok');
+  } catch (error) {
+    setRunStatus('Не удалось завершить агент: ' + (error.message || error), 'error');
+  }
+}
+
+async function applyProxy() {
+  if (!state.agent) {
+    setProxyStatus('Сначала запустите локальный агент.', 'error');
+    return;
+  }
+
+  const host = el('proxyHost').value.trim();
+  const port = Number(el('proxyPort').value);
+  if (!host) {
+    setProxyStatus('Укажите адрес прокси.', 'error');
+    return;
+  }
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    setProxyStatus('Порт должен быть от 1 до 65535.', 'error');
+    return;
+  }
+
+  el('btnProxyApply').disabled = true;
+  setProxyStatus('Применение…');
+  try {
+    const response = await agentFetch('/api/proxy', {
+      method: 'POST',
+      body: JSON.stringify({
+        host,
+        port,
+        user: el('proxyUser').value,
+        password: el('proxyPassword').value
+      })
+    });
+    const data = await readJson(response);
+    if (!response.ok) throw new Error((data && data.error) || `HTTP ${response.status}`);
+    el('proxyPassword').value = '';
+    setProxyStatus(data.configured
+      ? `Прокси ${data.host}:${data.port} применён в памяти агента.`
+      : 'Прокси отключён (адрес не задан).', 'ok');
+  } catch (error) {
+    setProxyStatus('Ошибка: ' + (error.message || error), 'error');
+  } finally {
+    el('btnProxyApply').disabled = false;
+  }
+}
+
+async function clearProxy() {
+  el('proxyHost').value = '';
+  el('proxyPort').value = '8080';
+  el('proxyUser').value = '';
+  el('proxyPassword').value = '';
+
+  if (!state.agent) {
+    setProxyStatus('Поля очищены. Агент не запущен.');
+    return;
+  }
+
+  try {
+    const response = await agentFetch('/api/session/clear', { method: 'POST' });
+    if (!response.ok) {
+      const error = await readJson(response);
+      throw new Error((error && error.error) || `HTTP ${response.status}`);
+    }
+    setProxyStatus('Настройки прокси и состояние сессии очищены.', 'ok');
+  } catch (error) {
+    setProxyStatus('Ошибка: ' + (error.message || error), 'error');
+  }
+}
+
+function setupTabs() {
+  const tabs = [...document.querySelectorAll('.tab')];
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => {
+      for (const other of tabs) {
+        const active = other === tab;
+        other.classList.toggle('active', active);
+        other.setAttribute('aria-selected', active ? 'true' : 'false');
+      }
+      for (const page of document.querySelectorAll('.page')) {
+        page.classList.toggle('active', page.id === tab.dataset.page);
+      }
+    });
+  }
+}
+
+async function loadAgentHash() {
+  try {
+    const response = await fetch('download/GostCheck.Agent.sha256', { cache: 'no-store' });
+    if (!response.ok) return;
+    const text = (await response.text()).trim();
+    if (!text) return;
+    const parts = text.split(/\s+/);
+    const hash = parts[0] || '';
+    const name = parts.slice(1).join(' ') || 'GostCheck.Agent.exe';
+    el('agentHash').textContent = `SHA-256: ${hash} · ${name}`;
+  } catch {
+    // файл контрольной суммы не опубликован — не показываем
+  }
+}
+
+function init() {
+  renderLeds();
+  renderReport();
+  setupTabs();
+  el('btnRun').addEventListener('click', runTests);
+  el('btnClear').addEventListener('click', () => {
+    clearResults();
+    setRunStatus(state.agent ? 'Результаты очищены. Агент подключён.' : 'Результаты очищены.');
+  });
+  el('btnClose').addEventListener('click', closeAgent);
+  el('btnProxyApply').addEventListener('click', applyProxy);
+  el('btnProxyClear').addEventListener('click', clearProxy);
+
+  checkAgent();
+  setInterval(checkAgent, 4000);
+  loadAgentHash();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
