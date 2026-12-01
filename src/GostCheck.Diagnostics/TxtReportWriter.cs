@@ -20,7 +20,7 @@ namespace GostCheck.Diagnostics
             var sb = new StringBuilder();
 
             sb.AppendLine("========================================");
-            sb.AppendLine(" Тест шифрованного канала TLS ГОСТ");
+            sb.AppendLine(" Тест шифрованного канала TLS ГОСТ (версия 1.1)");
             sb.AppendLine(" Отчёт самодиагностики АРМ (PSB Corporate)");
             sb.AppendLine("========================================");
             sb.AppendLine("Дата проверки: " + DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"));

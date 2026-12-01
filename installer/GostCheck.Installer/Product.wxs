@@ -2,7 +2,7 @@
       xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package Name="GostCheck - Тест шифрованного канала TLS ГОСТ"
            Manufacturer="Кулачинский Алексей Витальевич"
-           Version="1.0.0"
+           Version="1.1.0"
            UpgradeCode="4C0A3A57-3A7D-4366-ABBA-D78FCAA2ACBC"
            InstallerVersion="200"
            Codepage="1251"

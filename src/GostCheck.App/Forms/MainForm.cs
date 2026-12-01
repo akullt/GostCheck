@@ -37,7 +37,7 @@ internal sealed class MainForm : ChromeForm
 
     public MainForm() : base(showMinimizeButton: true, showMaximizeButton: true)
     {
-        TitleText = "Тест шифрованного канала TLS ГОСТ";
+        TitleText = "GostCheck 1.1 — тест шифрованного канала TLS ГОСТ";
         MinimumSize = new Size(760, 530);
         StartPosition = FormStartPosition.Manual;
 

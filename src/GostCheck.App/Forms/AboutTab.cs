@@ -49,7 +49,7 @@ internal sealed class AboutTab : UserControl
         {
             Dock = DockStyle.Top,
             Height = 26,
-            Text = "Тест шифрованного канала TLS ГОСТ (версия 1.0)",
+            Text = "Тест шифрованного канала TLS ГОСТ (версия 1.1)",
             Font = Theme.SectionHeader,
             ForeColor = Theme.Indigo,
             AutoSize = false,
