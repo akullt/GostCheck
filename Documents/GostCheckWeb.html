@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://127.0.0.1:17890 https://corporate.psbank.ru:443 https://corporate.psbank.ru:9443 http://crl1.ca.cbr.ru http://crl2.ca.cbr.ru http://reestr-pki.ru http://company.rt.ru http://rostelecom.ru">
+<title>GostCheck 1.1 — тестирование ПК (веб)</title>
+<style>
+  :root { --navy:#1A2B6D; --orange:#F26522; --bg:#F5F7FA; --text:#1C2434; --muted:#5B6B86; --line:#D8E0EC; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 "Segoe UI",Arial,sans-serif; color:var(--text); background:var(--bg); }
+  header { background:var(--navy); color:#fff; padding:12px 18px; font-size:17px; font-weight:600; }
+  header small { display:block; font-size:11px; font-weight:400; opacity:.75; }
+  .tabs { display:flex; gap:4px; background:#fff; padding:0 16px; border-bottom:1px solid var(--line); }
+  .tab { padding:10px 16px; cursor:pointer; border:0; background:transparent; color:var(--muted); font:600 13px "Segoe UI"; }
+  .tab.active { color:var(--navy); border-bottom:3px solid var(--orange); }
+  main { max-width:960px; margin:16px auto; padding:0 16px; }
+  .page { display:none; }
+  .page.active { display:block; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:12px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 22px; }
+  .led { display:flex; align-items:center; gap:9px; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:#fafbfd; }
+  .dot { width:11px; height:11px; border-radius:50%; background:#aab4c4; flex:none; }
+  .dot.yellow { background:#f2c200; animation:blink .8s infinite alternate; }
+  .dot.green { background:#2fa84f; }
+  .dot.red { background:#e04b4b; }
+  @keyframes blink { from{opacity:.35} to{opacity:1} }
+  .led b { font-weight:600; }
+  .led span { font-size:12px; color:var(--muted); }
+  .badge { margin-left:auto; font-size:10px; padding:1px 5px; border-radius:3px; background:#e8eef8; color:var(--navy); }
+  .badge.agent { background:#e7f5ea; color:#237a3c; }
+  .bar { display:flex; gap:8px; align-items:center; margin:12px 0; }
+  button.action { padding:8px 16px; border:0; border-radius:5px; font:600 13px "Segoe UI"; cursor:pointer; }
+  .primary { background:var(--orange); color:#fff; }
+  .secondary { background:var(--navy); color:#fff; }
+  .outline { background:#fff; border:1px solid var(--line) !important; color:var(--text); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  #status { color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th,td { border:1px solid var(--line); padding:5px 7px; text-align:left; vertical-align:top; }
+  th { background:#eef2f8; color:var(--navy); }
+  fieldset { border:1px solid var(--line); border-radius:6px; }
+  label { display:inline-block; width:110px; }
+  input { padding:5px 7px; border:1px solid var(--line); border-radius:4px; width:220px; }
+  .note { font-size:12px; color:var(--muted); }
+  .verdict { margin-top:10px; padding:9px; border-radius:5px; font-weight:600; }
+  .ok { background:#e7f5ea; color:#237a3c; }
+  .bad { background:#fdecec; color:#b02b2b; }
+</style>
+</head>
+<body>
+<header>GostCheck 1.1 — тестирование ПК (веб)<small>Одностраничная версия · 14 проверок · без авторизации и файлов</small></header>
+<div class="tabs">
+  <button class="tab active" data-page="testing">Тестирование</button>
+  <button class="tab" data-page="proxy">Настройки прокси</button>
+  <button class="tab" data-page="about">О программе</button>
+</div>
+<main>
+<section class="page active" id="testing">
+  <div class="card">
+    <div class="grid" id="leds"></div>
+    <div class="bar">
+      <button class="action primary" id="run">Тест</button>
+      <button class="action outline" id="clear">Очистить</button>
+      <button class="action outline" id="close">Закрыть</button>
+      <span id="status">Определение локального агента…</span>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Отчёт о диагностике</h3>
+    <table id="report"><thead><tr><th>№</th><th>Проверка</th><th>Статус</th><th>Сообщение</th><th>Источник</th></tr></thead><tbody></tbody></table>
+    <div id="verdict"></div>
+  </div>
+</section>
+<section class="page" id="proxy">
+  <div class="card">
+    <fieldset><legend>Прокси (только в памяти агента)</legend>
+      <p><label>Адрес</label><input id="pHost" placeholder="proxy.company.local"></p>
+      <p><label>Порт</label><input id="pPort" value="8080"></p>
+      <p><label>Логин</label><input id="pUser"></p>
+      <p><label>Пароль</label><input id="pPass" type="password"></p>
+      <p><button class="action secondary" id="saveProxy">Применить</button>
+         <button class="action outline" id="clearProxy">Очистить</button></p>
+    </fieldset>
+    <p class="note">Прокси используется только при запущенном локальном агенте. Пароль не сохраняется на странице и не попадает в отчёт.</p>
+  </div>
+</section>
+<section class="page" id="about">
+  <div class="card">
+    <h3>GostCheck 1.1 — веб-разработка</h3>
+    <p>Одностраничный HTML-документ для диагностики рабочего места ДБО «PSB Corporate» по 14 параметрам.</p>
+    <p><b>Группа A</b> (01, 09, 10, 11) выполняется прямо в браузере — предварительный результат.</p>
+    <p><b>Группа B</b> (02–08, 12–14) требует ручного запуска <code>GostCheck.Agent.exe</code> — точный результат как в десктопной версии 1.1.</p>
+    <p>Авторизация не требуется. Файлы и отчёты на диск не записываются. Агент не запускается автоматически.</p>
+    <p>Поддержка: 8 800 222 00 05, +7 (495) 777 40 59, corporate@psbank.ru.</p>
+  </div>
+</section>
+</main>
+<script>
+const AGENT = 'http://127.0.0.1:17890';
+const CRL_URLS = [
+  'http://crl1.ca.cbr.ru/aucbr-D944F67B23B815C9803690ECFE34B2C5F09652A2.crl',
+  'http://crl2.ca.cbr.ru/aucbr-D944F67B23B815C9803690ECFE34B2C5F09652A2.crl',
+  'http://reestr-pki.ru/cdp/guc2022.crl'
+];
+const CHECKS = [
+  [1,'Яндекс Браузер (версия)','A'],[2,'ГОСТ в Яндекс Браузере','B'],
+  [3,'КриптоПро CSP (наличие)','B'],[4,'КриптоПро CSP (версия)','B'],
+  [5,'Рутокен Плагин','B'],[6,'Адаптер Рутокен: наличие','B'],
+  [7,'Ключ Рутокен ЭЦП 3.0','B'],[8,'Корневые сертификаты','B'],
+  [9,'СОС / CRL','A'],[10,'Порт 443','A'],[11,'Порт 9443','A'],
+  [12,'TLS-ГОСТ (порт 9443)','B'],[13,'Адаптер Рутокен: статус','B'],
+  [14,'Адаптер Рутокен: версия','B']
+];
+const results = {};
+let agentReady = false;
+
+function renderLeds(){
+  const box = document.getElementById('leds');
+  box.innerHTML = '';
+  CHECKS.forEach(([n,name,group])=>{
+    const row = document.createElement('div'); row.className='led'; row.id='led'+n;
+    row.innerHTML = '<i class="dot"></i><b>'+String(n).padStart(2,'0')+'. '+name+'</b>'+
+      '<span class="badge '+(group==='B'?'agent':'')+'">'+(group==='A'?'браузер':'агент')+'</span>';
+    box.appendChild(row);
+  });
+}
+function setLed(n,status,message,source){
+  results[n]={name:CHECKS.find(c=>c[0]===n)[1],status,message,source};
+  const row=document.getElementById('led'+n);
+  const dot=row.querySelector('.dot');
+  dot.className='dot '+(status==='Success'?'green':status==='Fail'?'red':status==='Running'?'yellow':'');
+  row.querySelector('span:not(.badge)')?.remove();
+  const m=document.createElement('span'); m.textContent=message||''; row.appendChild(m);
+  renderReport();
+}
+function renderReport(){
+  const tbody=document.querySelector('#report tbody'); tbody.innerHTML='';
+  CHECKS.forEach(([n])=>{
+    const r=results[n]; if(!r) return;
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td>'+String(n).padStart(2,'0')+'</td><td>'+r.name+'</td><td>'+
+      (r.status==='Success'?'Успех':r.status==='Fail'?'Ошибка':'…')+'</td><td>'+r.message+'</td><td>'+r.source+'</td>';
+    tbody.appendChild(tr);
+  });
+  const vals=Object.values(results);
+  const v=document.getElementById('verdict'); v.innerHTML='';
+  if(vals.length===14){
+    const bad=vals.filter(x=>x.status==='Fail').length;
+    const div=document.createElement('div'); div.className='verdict '+(bad?'bad':'ok');
+    div.textContent=bad?('АРМ НЕ ГОТОВА К РАБОТЕ — ошибок: '+bad):'АРМ ГОТОВА К РАБОТЕ';
+    v.appendChild(div);
+  }
+}
+async function detectAgent(){
+  try{
+    const ctl=new AbortController(); setTimeout(()=>ctl.abort(),1200);
+    const r=await fetch(AGENT+'/api/status',{signal:ctl.signal});
+    agentReady=r.ok;
+  }catch(e){ agentReady=false; }
+  document.getElementById('status').textContent = agentReady
+    ? 'Агент подключён — доступны все 14 проверок'
+    : 'Агент не запущен — доступны проверки группы A (4). Запустите GostCheck.Agent.exe для полного прогона.';
+}
+async function probe(url,ms){
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),ms||4000);
+  try{ const r=await fetch(url,{mode:'no-cors',signal:ctl.signal}); return r.type==='opaque'||r.ok; }
+  catch(e){ return false; } finally { clearTimeout(t); }
+}
+async function browserCheck(n){
+  if(n===1){
+    const m=navigator.userAgent.match(/YaBrowser\/([\d.]+)/);
+    setLed(n,m?'Success':'Fail',m?('Найдена версия '+m[1]):'Яндекс Браузер не определён по UA','браузер'); return;
+  }
+  if(n===9){
+    let ok=0; for(const u of CRL_URLS){ if(await probe(u)) ok++; }
+    setLed(n,ok?'Success':'Fail',ok?('Доступно CRL-источников: '+ok):'CRL-источники недоступны','браузер'); return;
+  }
+  if(n===10||n===11){
+    const url='https://corporate.psbank.ru:'+(n===10?443:9443)+'/';
+    const ok=await probe(url);
+    setLed(n,ok?'Success':'Fail',ok?'Узел доступен':'Подключение не удалось','браузер'); return;
+  }
+  setLed(n,'Skip','Требуется локальный агент','—');
+}
+async function runAgent(){
+  const start=await fetch(AGENT+'/api/checks/run',{method:'POST'});
+  if(!start.ok) throw new Error('Не удалось запустить проверку');
+  const {runId}=await start.json();
+  for(let i=0;i<120;i++){
+    await new Promise(r=>setTimeout(r,400));
+    const pr=await fetch(AGENT+'/api/checks/'+runId+'/progress'); if(!pr.ok) break;
+    const items=await pr.json();
+    items.forEach(x=>setLed(x.number,x.status,x.message,'агент'));
+    if(items.length>=14 && items.every(x=>x.status==='Success'||x.status==='Fail')) break;
+  }
+  const rr=await fetch(AGENT+'/api/checks/'+runId+'/results');
+  if(rr.ok){ const full=await rr.json(); full.forEach(x=>setLed(x.number,x.status,x.message,'агент')); }
+}
+async function runTest(){
+  document.getElementById('run').disabled=true;
+  document.getElementById('status').textContent='Проверка выполняется…';
+  Object.keys(results).forEach(k=>delete results[k]); renderLeds(); renderReport();
+  await detectAgent();
+  try{
+    if(agentReady){
+      await runAgent();
+      document.getElementById('status').textContent='Прогон завершён — все 14 проверок выполнены агентом';
+    } else {
+      for(const [n,,group] of CHECKS){ if(group==='A') await browserCheck(n); else setLed(n,'Skip','Требуется локальный агент','—'); }
+      document.getElementById('status').textContent='Группа A выполнена. Для полного прогона запустите GostCheck.Agent.exe';
+    }
+  }catch(e){
+    document.getElementById('status').textContent='Ошибка: '+e.message;
+  }finally{ document.getElementById('run').disabled=false; }
+}
+function clearAll(){ Object.keys(results).forEach(k=>delete results[k]); renderLeds(); renderReport(); document.getElementById('verdict').innerHTML=''; }
+async function closeApp(){
+  if(agentReady){ try{ await fetch(AGENT+'/api/shutdown',{method:'POST'}); }catch(e){} }
+  document.getElementById('status').textContent='Агент завершён. Можно закрыть вкладку.';
+}
+async function saveProxy(){
+  if(!agentReady){ document.getElementById('status').textContent='Для прокси нужен локальный агент'; return; }
+  const body={host:pHost.value,port:Number(pPort.value)||8080,user:pUser.value,password:pPass.value};
+  const r=await fetch(AGENT+'/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  document.getElementById('status').textContent=r.ok?'Прокси применён в памяти агента':'Не удалось применить прокси';
+  pPass.value='';
+}
+async function clearProxy(){
+  if(agentReady){ await fetch(AGENT+'/api/session/clear',{method:'POST'}); }
+  ['pHost','pUser','pPass'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('status').textContent='Настройки очищены';
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active'); document.getElementById(t.dataset.page).classList.add('active');
+}));
+document.getElementById('run').addEventListener('click',runTest);
+document.getElementById('clear').addEventListener('click',clearAll);
+document.getElementById('close').addEventListener('click',closeApp);
+document.getElementById('saveProxy').addEventListener('click',saveProxy);
+document.getElementById('clearProxy').addEventListener('click',clearProxy);
+renderLeds(); detectAgent();
+</script>
+</body>
+</html>
