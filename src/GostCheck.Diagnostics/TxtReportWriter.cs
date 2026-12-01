@@ -101,22 +101,15 @@ namespace GostCheck.Diagnostics
         }
 
 
-        // Совместимость со старыми вызовами
-        public static string Write(IReadOnlyList<ICheck> checks, IReadOnlyList<CheckResult> results)
-        {
-            return BuildReport(checks, results);
-        }
-
-        public static string Write(IReadOnlyList<CheckResult> results, IReadOnlyList<ICheck> checks)
-        {
-            return BuildReport(checks, results);
-        }
-
         public static string SaveToTemp(string content)
         {
             string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-            string path = Path.Combine(dir, "GostCheck_Report_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".txt");
-            File.WriteAllText(path, content, Encoding.UTF8);
+            string path = Path.Combine(dir,
+                "GostCheck_Report_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") +
+                "_" + Guid.NewGuid().ToString("N") + ".txt");
+            using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+            writer.Write(content);
             return path;
         }
 

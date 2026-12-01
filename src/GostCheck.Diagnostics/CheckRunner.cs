@@ -24,19 +24,20 @@ public sealed class CheckRunner
     public async Task<IReadOnlyList<CheckResult>> RunAllAsync(CancellationToken ct)
     {
         var results = new CheckResult[_checks.Count];
-        var network = _checks.Where(c => c.IsNetwork).ToList();
-        var local = _checks.Where(c => !c.IsNetwork).ToList();
+        var indexed = _checks.Select((check, index) => (check, index)).ToList();
+        var network = indexed.Where(x => x.check.IsNetwork).ToList();
+        var local = indexed.Where(x => !x.check.IsNetwork).ToList();
 
-        var networkTask = Task.WhenAll(network.Select(async c =>
+        var networkTask = Task.WhenAll(network.Select(async x =>
         {
-            var r = await RunOneAsync(c, ct).ConfigureAwait(false);
-            lock (results) results[c.Number - 1] = r;
+            var r = await RunOneAsync(x.check, ct).ConfigureAwait(false);
+            lock (results) results[x.index] = r;
         }));
 
-        foreach (var c in local)
+        foreach (var x in local)
         {
-            var r = await RunOneAsync(c, ct).ConfigureAwait(false);
-            results[c.Number - 1] = r;
+            var r = await RunOneAsync(x.check, ct).ConfigureAwait(false);
+            results[x.index] = r;
         }
 
         await networkTask.ConfigureAwait(false);

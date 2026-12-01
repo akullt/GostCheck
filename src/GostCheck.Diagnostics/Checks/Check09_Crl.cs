@@ -32,6 +32,9 @@ public sealed class Check09_Crl : ICheck, IProxyAware
         })
     };
 
+    /// <summary>Все адреса СОС.</summary>
+    public static IReadOnlyList<string> AllUrls => Groups.SelectMany(g => g.Urls).ToList();
+
     // По умолчанию утилита работает без прокси — системные настройки не используются.
     private static readonly HttpClient DirectHttp = new(new HttpClientHandler { UseProxy = false })
     {

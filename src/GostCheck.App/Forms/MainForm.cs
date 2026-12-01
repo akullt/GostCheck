@@ -236,9 +236,8 @@ internal sealed class MainForm : ChromeForm
         if (dialog.ShowDialog(this) == DialogResult.OK)
             return dialog.FileName;
 
-        // Пользователь указал «Печать» — отчёт всё равно создаётся, но во временном
-        // каталоге, без записи в выбранное пользователем место.
-        return Path.Combine(Path.GetTempPath(), fileName);
+        // Отказ от сохранения отменяет печать: файл не создаётся.
+        return null;
     }
 
     private static void OpenInNotepad(string path)
