@@ -55,6 +55,7 @@ public static class AgentServer
                 (HttpMethods.IsOptions(context.Request.Method) || IsStateChanging(context.Request.Method)))
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                LogRequest(context, origin);
                 await context.Response.WriteAsJsonAsync(new
                 {
                     error = "Источник страницы не разрешён агентом",
@@ -68,11 +69,10 @@ public static class AgentServer
                 context.Response.Headers["Access-Control-Allow-Origin"] = origin;
                 context.Response.Headers["Vary"] = "Origin";
 
-                if (string.Equals(context.Request.Headers["Access-Control-Request-Private-Network"],
-                        "true", StringComparison.OrdinalIgnoreCase))
-                {
-                    context.Response.Headers["Access-Control-Allow-Private-Network"] = "true";
-                }
+                // Отдаём PNA-разрешение и на предзапрос, и на сам ответ: разные
+                // сборки Chromium/Яндекс Браузера проверяют его по-разному.
+                // Без этого браузер может заблокировать loopback-запрос.
+                context.Response.Headers["Access-Control-Allow-Private-Network"] = "true";
 
                 if (HttpMethods.IsOptions(context.Request.Method))
                 {
@@ -81,6 +81,7 @@ public static class AgentServer
                         "Content-Type, X-Request-Token";
                     context.Response.Headers["Access-Control-Max-Age"] = "600";
                     context.Response.StatusCode = StatusCodes.Status204NoContent;
+                    LogRequest(context, origin);
                     return;
                 }
             }
@@ -88,6 +89,7 @@ public static class AgentServer
             try
             {
                 await next();
+                LogRequest(context, origin);
             }
             catch (Exception ex)
             {
@@ -305,6 +307,15 @@ public static class AgentServer
         Console.WriteLine();
 
         await app.RunAsync();
+    }
+
+    private static void LogRequest(HttpContext context, string origin)
+    {
+        // Журнал только в консоль запустившего пользователя. Origin виден, чтобы
+        // сразу отличать проблему CORS от незапущенного агента.
+        Console.WriteLine(
+            $"[{DateTime.Now:HH:mm:ss}] {context.Request.Method} {context.Request.Path} " +
+            $"Origin={(string.IsNullOrEmpty(origin) ? "-" : origin)} -> {context.Response.StatusCode}");
     }
 
     private static IResult? RequireToken(HttpContext context, AgentState state)

@@ -25,8 +25,16 @@ public sealed class AgentOptions
     {
         "https://october-art.ru",
         "https://www.october-art.ru",
+        // Локальный сайт Open Server Panel доступен и по HTTP, и по HTTPS.
         "http://october-art.local",
         "http://www.october-art.local",
+        "https://october-art.local",
+        "https://www.october-art.local",
+        // Запасные локальные адреса на случай, если домен .local заблокирован.
+        "http://127.0.0.1",
+        "https://127.0.0.1",
+        "http://localhost",
+        "https://localhost",
     };
 
     public static AgentOptions Parse(string[] args)

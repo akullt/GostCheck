@@ -43,8 +43,10 @@ public class WebPageTests
         string html = File.ReadAllText(WebPagePath());
 
         Assert.Contains("const AGENT = 'http://127.0.0.1:17890'", html);
-        Assert.Contains("connect-src 'self' http://127.0.0.1:17890", html);
+        Assert.Contains("'http://localhost:17890'", html);
+        Assert.Contains("connect-src 'self' http://127.0.0.1:17890 http://localhost:17890", html);
         Assert.Contains("https://corporate.psbank.ru:9443", html);
+        Assert.Contains("btnAgentRetry", html);
         Assert.False(html.Contains("ws://", StringComparison.OrdinalIgnoreCase));
         Assert.False(html.Contains("WebSocket", StringComparison.OrdinalIgnoreCase));
         Assert.Contains("download/GostCheck.Agent.exe", html);

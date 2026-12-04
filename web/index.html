@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:17890 https://corporate.psbank.ru https://corporate.psbank.ru:9443; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:17890 http://localhost:17890 https://corporate.psbank.ru https://corporate.psbank.ru:9443; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
 <title>Тест и настройка шифрованного канала TLS ГОСТ — GostCheck 1.1</title>
 <style>
   :root {
@@ -438,6 +438,7 @@
       </div>
       <div class="agent-actions">
         <a class="btn btn-download" href="download/GostCheck.Agent.exe" download>Скачать агент</a>
+        <button class="btn btn-ghost btn-small" type="button" id="btnAgentRetry">Проверить снова</button>
         <a class="btn btn-ghost btn-small" href="#download-info">Как запустить</a>
       </div>
     </div>
@@ -494,8 +495,9 @@
           </ol>
           <div class="note">
             Windows SmartScreen может предупредить о неизвестном издателе: «Подробнее» → «Выполнить всё равно».
-            Агент не создаёт служб, не прописывается в автозапуск и не пишет файлы. Завершается кнопкой
-            «Закрыть», закрытием консольного окна или через 30 минут простоя.
+            Если браузер спросит о доступе к локальной сети, разрешите его для этого сайта — иначе страница
+            не увидит агент. Агент не создаёт служб, не прописывается в автозапуск и не пишет файлы.
+            Завершается кнопкой «Закрыть», закрытием консольного окна или через 30 минут простоя.
           </div>
           <div class="download-meta" id="agentHash" aria-live="polite"></div>
         </div>
@@ -609,6 +611,7 @@
 'use strict';
 
 const AGENT = 'http://127.0.0.1:17890';
+const AGENT_BASES = [AGENT, 'http://localhost:17890'];
 const AGENT_TIMEOUT_MS = 180000;
 const POLL_INTERVAL_MS = 350;
 
@@ -632,6 +635,8 @@ const CHECKS = [
 const CHECK_MAP = new Map(CHECKS.map(c => [c.n, c]));
 const state = {
   agent: null,
+  agentBase: null,
+  agentError: '',
   agentChecking: false,
   results: new Map(),
   running: false,
@@ -830,31 +835,71 @@ function renderAgentPanel(online) {
 
   if (online && state.agent) {
     title.textContent = 'Локальный агент подключён';
-    hint.textContent = `Версия ${state.agent.version} · порт ${state.agent.port} · доступны все 14 проверок`;
-  } else {
-    title.textContent = 'Локальный агент не запущен';
-    hint.textContent = 'Доступны 3 проверки в браузере. Скачайте и запустите агент для полного прогона 14/14.';
+    hint.textContent = `Версия ${state.agent.version} · ${state.agentBase} · доступны все 14 проверок`;
+    hint.title = '';
+    return;
   }
+
+  title.textContent = 'Локальный агент не запущен';
+  const originNote = `Источник страницы: ${location.origin}.`;
+  if (state.agentError) {
+    hint.textContent = `Агент не найден. ${originNote} Ошибка: ${state.agentError}. ` +
+      'Разрешите сайту доступ к локальной сети и нажмите «Проверить снова».';
+    hint.title = state.agentError;
+  } else {
+    hint.textContent = `Доступны 3 проверки в браузере. ${originNote} ` +
+      'Скачайте и запустите агент для полного прогона 14/14.';
+    hint.title = '';
+  }
+}
+
+function connectionErrorText(error) {
+  if (!error) return 'неизвестная ошибка';
+  if (error.name === 'AbortError') return 'таймаут';
+  return error.message || error.name || String(error);
 }
 
 async function checkAgent() {
   if (state.agentChecking) return;
   state.agentChecking = true;
-  const t = timeoutSignal(1800);
+  const errors = [];
+  let online = false;
+
   try {
-    const response = await fetch(AGENT + '/api/status', { cache: 'no-store', signal: t.signal });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    const data = await response.json();
-    if (!data || data.status !== 'ok' || !data.token) throw new Error('Некорректный ответ агента');
-    state.agent = data;
-    renderAgentPanel(true);
-  } catch {
-    state.agent = null;
-    renderAgentPanel(false);
+    for (const base of AGENT_BASES) {
+      const t = timeoutSignal(1800);
+      try {
+        const response = await fetch(base + '/api/status', { cache: 'no-store', signal: t.signal });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        if (!data || data.status !== 'ok' || !data.token) {
+          throw new Error('некорректный ответ агента');
+        }
+        state.agent = data;
+        state.agentBase = base;
+        online = true;
+        break;
+      } catch (error) {
+        const host = base.replace(/^https?:\/\//, '');
+        errors.push(`${host} — ${connectionErrorText(error)}`);
+      } finally {
+        t.cancel();
+      }
+    }
   } finally {
-    t.cancel();
     state.agentChecking = false;
   }
+
+  if (online) {
+    state.agentError = '';
+    renderAgentPanel(true);
+    return;
+  }
+
+  state.agent = null;
+  state.agentBase = null;
+  state.agentError = errors.join('; ');
+  renderAgentPanel(false);
 }
 
 async function agentFetch(path, options = {}) {
@@ -862,9 +907,10 @@ async function agentFetch(path, options = {}) {
   if (state.agent && state.agent.token) headers.set('X-Request-Token', state.agent.token);
   if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
 
+  const base = state.agentBase || AGENT;
   const t = timeoutSignal(options.timeoutMs || 8000);
   try {
-    return await fetch(AGENT + path, {
+    return await fetch(base + path, {
       ...options,
       headers,
       cache: 'no-store',
@@ -1055,10 +1101,12 @@ async function runTests() {
       setRunStatus('Агент подключён. Выполняется полный прогон 14 проверок…');
       await runAgentGroup();
     } else {
-      setRunStatus('Агент не запущен. Выполняются браузерные проверки группы A…');
+      const reason = state.agentError ? ` (${state.agentError})` : '';
+      setRunStatus(`Агент не найден${reason}. Выполняются браузерные проверки группы A…`);
       await runBrowserGroup();
       setRunStatus(
-        'Группа A выполнена. Для полного прогона скачайте и запустите GostCheck.Agent.exe.',
+        'Группа A выполнена. Для полного прогона запустите GostCheck.Agent.exe ' +
+        'и разрешите сайту доступ к локальной сети.',
         'error'
       );
     }
@@ -1088,6 +1136,8 @@ async function closeAgent() {
       throw new Error((error && error.error) || `HTTP ${response.status}`);
     }
     state.agent = null;
+    state.agentBase = null;
+    state.agentError = '';
     renderAgentPanel(false);
     setRunStatus('Команда завершения отправлена. Консольное окно агента можно закрыть.', 'ok');
   } catch (error) {
@@ -1201,6 +1251,16 @@ function init() {
     setRunStatus(state.agent ? 'Результаты очищены. Агент подключён.' : 'Результаты очищены.');
   });
   el('btnClose').addEventListener('click', closeAgent);
+  el('btnAgentRetry').addEventListener('click', async () => {
+    setRunStatus('Проверка локального агента…');
+    await checkAgent();
+    setRunStatus(
+      state.agent
+        ? `Агент подключён: ${state.agentBase}`
+        : `Агент не найден: ${state.agentError || 'нет ответа'}`,
+      state.agent ? 'ok' : 'error'
+    );
+  });
   el('btnProxyApply').addEventListener('click', applyProxy);
   el('btnProxyClear').addEventListener('click', clearProxy);
 

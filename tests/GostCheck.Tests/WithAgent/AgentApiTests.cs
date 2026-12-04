@@ -40,6 +40,20 @@ public sealed class AgentApiTests : IClassFixture<AgentApiFixture>
     }
 
     [Fact]
+    public async Task Status_AllowsHttpsLocalOriginAndPrivateNetworkHeader()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "api/status");
+        request.Headers.TryAddWithoutValidation("Origin", AgentApiFixture.LocalOrigin);
+        using var response = await _fixture.Client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        Assert.Equal(AgentApiFixture.LocalOrigin,
+            response.Headers.GetValues("Access-Control-Allow-Origin").Single());
+        Assert.Equal("true",
+            response.Headers.GetValues("Access-Control-Allow-Private-Network").Single());
+    }
+
+    [Fact]
     public async Task Preflight_AllowsPrivateNetworkAndTokenHeader()
     {
         using var request = new HttpRequestMessage(HttpMethod.Options, "api/checks/run");
@@ -231,6 +245,7 @@ public sealed class AgentApiTests : IClassFixture<AgentApiFixture>
 public sealed class AgentApiFixture : IAsyncLifetime
 {
     public const string AllowedOrigin = "https://october-art.ru";
+    public const string LocalOrigin = "https://october-art.local";
     private AgentHost _host = null!;
 
     public HttpClient Client { get; private set; } = null!;
@@ -242,7 +257,11 @@ public sealed class AgentApiFixture : IAsyncLifetime
         {
             Port = port,
             IdleTimeout = TimeSpan.Zero,
-            AllowedOrigins = new HashSet<string>(StringComparer.Ordinal) { AllowedOrigin },
+            AllowedOrigins = new HashSet<string>(StringComparer.Ordinal)
+            {
+                AllowedOrigin,
+                LocalOrigin,
+            },
         });
         Client = new HttpClient { BaseAddress = _host.BaseAddress };
     }
