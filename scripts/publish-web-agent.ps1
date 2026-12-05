@@ -10,6 +10,7 @@ $project = Join-Path $repo 'src\GostCheck.Agent\GostCheck.Agent.csproj'
 $profile = Join-Path $repo 'src\GostCheck.Agent\Properties\PublishProfiles\PortableWinX64.pubxml'
 $page = Join-Path $repo 'web\index.html'
 $download = Join-Path $repo 'web\download'
+$assets = Join-Path $repo 'web\assets'
 
 Write-Host 'Публикация GostCheck.Agent (win-x64, self-contained, single-file)...'
 dotnet publish $project -p:PublishProfile=$profile --nologo
@@ -31,6 +32,11 @@ if (Test-Path $SiteRoot) {
     $siteDownload = Join-Path $SiteRoot 'download'
     New-Item -ItemType Directory -Force $siteDownload | Out-Null
     Copy-Item $page (Join-Path $SiteRoot 'index.html') -Force
+    if (Test-Path $assets) {
+        $siteAssets = Join-Path $SiteRoot 'assets'
+        New-Item -ItemType Directory -Force $siteAssets | Out-Null
+        Copy-Item (Join-Path $assets '*') $siteAssets -Recurse -Force
+    }
     Copy-Item (Join-Path $download 'GostCheck.Agent.exe') $siteDownload -Force
     Copy-Item (Join-Path $download 'GostCheck.Agent.sha256') $siteDownload -Force
     Write-Host "Сайт обновлён: $SiteRoot"

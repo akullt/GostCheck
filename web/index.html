@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:17890 http://localhost:17890 https://corporate.psbank.ru https://corporate.psbank.ru:9443; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
-<title>Тест и настройка шифрованного канала TLS ГОСТ — GostCheck 1.1</title>
+<title>Тест шифрованного канала TLS ГОСТ — GostCheck 1.1</title>
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/logo-tls-gost.png">
 <style>
   :root {
     --navy: #1a2b6d;
@@ -49,17 +51,11 @@
     flex-wrap: wrap;
   }
   .logo {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: var(--orange);
-    display: grid;
-    place-items: center;
-    font-weight: 800;
-    font-size: 22px;
-    letter-spacing: -.5px;
+    width: 56px;
+    height: 56px;
     flex: none;
-    box-shadow: 0 6px 16px rgba(0,0,0,.18);
+    display: block;
+    filter: drop-shadow(0 6px 14px rgba(0,0,0,.25));
   }
   .header-text { min-width: 240px; flex: 1; }
   .header-text h1 {
@@ -411,9 +407,9 @@
 
 <header class="app-header">
   <div class="header-inner">
-    <div class="logo" aria-hidden="true">G</div>
+    <img class="logo" src="assets/logo-tls-gost.png" alt="TLS ГОСТ" width="56" height="56">
     <div class="header-text">
-      <h1>Тест и настройка шифрованного канала TLS ГОСТ</h1>
+      <h1>Тест шифрованного канала TLS ГОСТ</h1>
       <p>GostCheck 1.1 · веб-диагностика АРМ ДБО «PSB Corporate» · 14 параметров</p>
     </div>
     <div class="header-badge">Без авторизации · без записи файлов</div>
@@ -603,7 +599,7 @@
 </main>
 
 <footer class="footer">
-  <p>GostCheck 1.1 · «Тест и настройка шифрованного канала TLS ГОСТ» · веб-версия</p>
+  <p>GostCheck 1.1 · «Тест шифрованного канала TLS ГОСТ» · веб-версия</p>
   <p>Отчёт формируется в памяти страницы. Файлы на диск не записываются. Агент не устанавливается в ОС.</p>
 </footer>
 
