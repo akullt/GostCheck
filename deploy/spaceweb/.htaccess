@@ -1,0 +1,5 @@
+# SpaceWeb: nginx terminates TLS, Apache receives HTTPS=null and X-Forwarded-Proto.
+# Do not use %{HTTPS} !=on here: it causes a redirect loop.
+RewriteEngine On
+RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
