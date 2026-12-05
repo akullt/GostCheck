@@ -332,6 +332,7 @@
     word-break: break-all;
   }
   .download-meta code { font-size: 11px; color: #3d4d67; }
+  .download-links { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
   .steps { margin: 12px 0 0; padding-left: 20px; color: var(--text); font-size: 12.5px; }
   .steps li { margin: 5px 0; }
   .note {
@@ -501,7 +502,10 @@
           </div>
           <div class="download-meta" id="agentHash" aria-live="polite"></div>
         </div>
-        <a class="btn btn-secondary" href="download/GostCheck.Agent.exe" download>Скачать GostCheck.Agent.exe</a>
+        <div class="download-links">
+          <a class="btn btn-secondary" href="download/GostCheck.Agent.exe" download>Скачать GostCheck.Agent.exe</a>
+          <a class="btn btn-ghost btn-small" href="download/GostCheck.Agent.zip" download>Архив с сертификатом</a>
+        </div>
       </div>
     </div>
   </section>

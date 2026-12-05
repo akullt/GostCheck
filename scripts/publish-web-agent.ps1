@@ -31,7 +31,44 @@ if ($Sign) {
 $hash = (Get-FileHash (Join-Path $download 'GostCheck.Agent.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
 "$hash  GostCheck.Agent.exe" | Set-Content (Join-Path $download 'GostCheck.Agent.sha256') -Encoding ascii
 
+$archive = Join-Path $download 'GostCheck.Agent.zip'
+$staging = Join-Path ([System.IO.Path]::GetTempPath()) ('GostCheck.Agent-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force $staging | Out-Null
+Copy-Item (Join-Path $download 'GostCheck.Agent.exe') $staging -Force
+Copy-Item (Join-Path $download 'GostCheck.Agent.cer') $staging -Force
+Copy-Item (Join-Path $download 'GostCheck.Agent.sha256') $staging -Force
+$archiveReadme = @"
+GostCheck.Agent - переносимый агент GostCheck 1.1
+=================================================
+
+Состав архива:
+- GostCheck.Agent.exe - подписанный агент, запуск без установки;
+- GostCheck.Agent.cer - публичный самоподписанный сертификат;
+- GostCheck.Agent.sha256 - контрольная сумма SHA-256.
+
+Запуск:
+1. Распакуйте архив в любую папку.
+2. Запустите GostCheck.Agent.exe двойным щелчком.
+3. Вернитесь на страницу https://october-art.ru и нажмите «Тест».
+
+Подпись:
+Файл подписан самоподписанным сертификатом CN=GostCheck Agent.
+Windows может показать предупреждение SmartScreen - это ожидаемо.
+Проверить подпись: свойства файла -> «Цифровые подписи».
+Для доверия установите GostCheck.Agent.cer в «Доверенные издатели»
+и «Доверенные корневые центры сертификации».
+
+Проверка SHA-256 (PowerShell):
+Get-FileHash .\GostCheck.Agent.exe -Algorithm SHA256
+Сверьте результат с GostCheck.Agent.sha256.
+"@
+Set-Content -Path (Join-Path $staging 'README.txt') -Value $archiveReadme -Encoding UTF8
+if (Test-Path $archive) { Remove-Item $archive -Force }
+Compress-Archive -Path (Join-Path $staging '*') -DestinationPath $archive -CompressionLevel Optimal
+Remove-Item $staging -Recurse -Force
+
 Write-Host "Агент: $([math]::Round((Get-Item (Join-Path $download 'GostCheck.Agent.exe')).Length / 1MB, 1)) МБ"
+Write-Host "Архив: $([math]::Round((Get-Item $archive).Length / 1MB, 1)) МБ"
 Write-Host "SHA-256: $hash"
 
 if (Test-Path $SiteRoot) {
@@ -47,6 +84,9 @@ if (Test-Path $SiteRoot) {
     Copy-Item (Join-Path $download 'GostCheck.Agent.sha256') $siteDownload -Force
     if (Test-Path (Join-Path $download 'GostCheck.Agent.cer')) {
         Copy-Item (Join-Path $download 'GostCheck.Agent.cer') $siteDownload -Force
+    }
+    if (Test-Path $archive) {
+        Copy-Item $archive $siteDownload -Force
     }
     Write-Host "Сайт обновлён: $SiteRoot"
 } else {
