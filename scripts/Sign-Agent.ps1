@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Exe = 'web\download\GostCheck.Agent.exe',
     [string]$Cer = 'web\download\GostCheck.Agent.cer',
     [string]$Subject = 'CN=GostCheck Agent, O=GostCheck, C=RU',

@@ -1,4 +1,4 @@
-# Сборка и публикация переносимого агента и страницы в локальный сайт Open Server Panel.
+﻿# Сборка и публикация переносимого агента и страницы в локальный сайт Open Server Panel.
 
 param(
     [string]$SiteRoot = 'C:\OSPanel\home\october-art.local',
