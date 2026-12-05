@@ -75,6 +75,8 @@ public class WebPageTests
         Assert.False(html.Contains("Тест и настройка шифрованного канала", StringComparison.Ordinal),
             "старое название не должно встречаться");
         Assert.Contains("assets/logo-tls-gost.png", html);
+        Assert.Contains("download/GostCheck.Agent.cer", html);
+        Assert.Contains("самоподписанным сертификатом", html);
         Assert.Contains("8 800 222 00 05", html);
         Assert.Contains("777 40 59", html);
         Assert.False(html.Contains("777 40 58"), "запрещённый номер не должен встречаться");

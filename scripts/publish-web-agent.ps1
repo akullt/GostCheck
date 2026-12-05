@@ -1,7 +1,8 @@
 # Сборка и публикация переносимого агента и страницы в локальный сайт Open Server Panel.
 
 param(
-    [string]$SiteRoot = 'C:\OSPanel\home\october-art.local'
+    [string]$SiteRoot = 'C:\OSPanel\home\october-art.local',
+    [bool]$Sign = $true
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,6 +23,11 @@ if (-not (Test-Path $published)) { throw "Не найден опубликова
 New-Item -ItemType Directory -Force $download | Out-Null
 Copy-Item $published (Join-Path $download 'GostCheck.Agent.exe') -Force
 
+if ($Sign) {
+    Write-Host 'Подпись агента самоподписанным сертификатом...'
+    & (Join-Path $PSScriptRoot 'Sign-Agent.ps1') -Exe (Join-Path $download 'GostCheck.Agent.exe')
+}
+
 $hash = (Get-FileHash (Join-Path $download 'GostCheck.Agent.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
 "$hash  GostCheck.Agent.exe" | Set-Content (Join-Path $download 'GostCheck.Agent.sha256') -Encoding ascii
 
@@ -39,6 +45,9 @@ if (Test-Path $SiteRoot) {
     }
     Copy-Item (Join-Path $download 'GostCheck.Agent.exe') $siteDownload -Force
     Copy-Item (Join-Path $download 'GostCheck.Agent.sha256') $siteDownload -Force
+    if (Test-Path (Join-Path $download 'GostCheck.Agent.cer')) {
+        Copy-Item (Join-Path $download 'GostCheck.Agent.cer') $siteDownload -Force
+    }
     Write-Host "Сайт обновлён: $SiteRoot"
 } else {
     Write-Warning "Каталог локального сайта не найден: $SiteRoot"
