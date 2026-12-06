@@ -86,6 +86,22 @@ public class WebPageTests
     }
 
     [Fact]
+    public void WebPage_RequiresSliderCaptchaBeforeTest()
+    {
+        string html = File.ReadAllText(WebPagePath());
+
+        Assert.Contains("id=\"captcha\"", html);
+        Assert.Contains("id=\"captchaHandle\"", html);
+        Assert.Contains("id=\"captchaLabel\"", html);
+        Assert.Contains("Сдвиньте", html);
+        Assert.Contains("let captchaPassed = false;", html);
+        Assert.Contains("function setupCaptcha()", html);
+        Assert.Contains("if (!captchaPassed)", html);
+        Assert.False(html.Contains("sessionStorage", StringComparison.OrdinalIgnoreCase),
+            "проверка должна жить в памяти страницы, без хранилищ");
+    }
+
+    [Fact]
     public void WebPage_ContainsFeedbackFormWithAttachmentAndContacts()
     {
         string html = File.ReadAllText(WebPagePath());

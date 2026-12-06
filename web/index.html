@@ -258,9 +258,73 @@
     font-size: 12.5px;
     color: var(--muted);
     margin-left: 2px;
+    flex: 1 1 0;
+    min-width: 0;
   }
   .status.is-error { color: var(--red); }
   .status.is-ok { color: var(--green); }
+  .captcha {
+    position: relative;
+    flex: 0 0 auto;
+    width: 132px;
+    height: 38px;
+    margin-left: auto;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #eef1f7;
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+  }
+  .captcha-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0;
+    background: var(--green-bg);
+  }
+  .captcha-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-left: 32px;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .captcha-handle {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 34px;
+    height: 36px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--navy);
+    color: #fff;
+    font-size: 15px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+  }
+  .captcha-handle:active { cursor: grabbing; }
+  .captcha-handle:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+  .captcha.is-done { border-color: var(--green); background: var(--green-bg); }
+  .captcha.is-done .captcha-fill { background: var(--green-bg); }
+  .captcha.is-done .captcha-handle { background: var(--green); cursor: default; }
+  .captcha.is-done .captcha-label { padding-left: 0; color: var(--green); font-weight: 700; }
+  .captcha.is-shake { animation: shake .32s; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
   .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   th, td { padding: 8px 9px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
@@ -477,6 +541,7 @@
     .form-grid { grid-template-columns: 1fr; }
     .form-grid label { margin-bottom: -4px; }
     .field-row { grid-template-columns: 1fr; }
+    .actions .status { flex-basis: 100%; }
     .card { padding: 14px; }
     .agent-actions { width: 100%; }
     .agent-actions .btn { flex: 1; }
@@ -532,6 +597,14 @@
         <button class="btn btn-ghost" type="button" id="btnClear">Очистить</button>
         <button class="btn btn-ghost" type="button" id="btnClose">Закрыть</button>
         <span class="status" id="runStatus" role="status" aria-live="polite">Определение локального агента…</span>
+        <div class="captcha" id="captcha" aria-label="Подтвердите, что вы не робот">
+          <div class="captcha-fill" id="captchaFill"></div>
+          <span class="captcha-label" id="captchaLabel">Сдвиньте</span>
+          <button class="captcha-handle" id="captchaHandle" type="button"
+                  aria-label="Сдвиньте ползунок вправо, чтобы запустить тест">
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -1216,8 +1289,99 @@ function clearResults() {
   renderReport();
 }
 
+let captchaPassed = false;
+
+function setupCaptcha() {
+  const box = el('captcha');
+  const handle = el('captchaHandle');
+  const fill = el('captchaFill');
+  const label = el('captchaLabel');
+  let dragging = false;
+  let startX = 0;
+  let startLeft = 0;
+  let position = 0;
+
+  const limit = () => Math.max(0, box.clientWidth - handle.offsetWidth);
+  const draw = (value) => {
+    position = Math.max(0, Math.min(limit(), value));
+    handle.style.transform = `translateX(${position}px)`;
+    fill.style.width = (position + handle.offsetWidth) + 'px';
+  };
+  const complete = () => {
+    if (captchaPassed) return;
+    captchaPassed = true;
+    draw(limit());
+    box.classList.add('is-done');
+    box.classList.remove('is-shake');
+    label.textContent = 'Готово';
+    handle.disabled = true;
+    handle.setAttribute('aria-label', 'Проверка пройдена');
+    setRunStatus('Проверка пройдена. Можно запускать тест.', 'ok');
+  };
+  const reset = () => {
+    draw(0);
+    label.textContent = 'Сдвиньте';
+  };
+
+  handle.addEventListener('pointerdown', (event) => {
+    if (captchaPassed) return;
+    dragging = true;
+    startX = event.clientX;
+    startLeft = position;
+    handle.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+  handle.addEventListener('pointermove', (event) => {
+    if (!dragging) return;
+    draw(startLeft + event.clientX - startX);
+  });
+  const finishDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    if (position >= limit() * 0.92) complete();
+    else reset();
+  };
+  handle.addEventListener('pointerup', finishDrag);
+  handle.addEventListener('pointercancel', () => {
+    dragging = false;
+    reset();
+  });
+
+  handle.addEventListener('keydown', (event) => {
+    if (captchaPassed) return;
+    const step = Math.max(12, Math.round(limit() / 4));
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      draw(position + step);
+      if (position >= limit() * 0.92) complete();
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      draw(position - step);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      draw(0);
+    } else if (event.key === 'End' || event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      draw(limit());
+      complete();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (!captchaPassed) draw(position);
+  });
+}
+
 async function runTests() {
   if (state.running) return;
+  if (!captchaPassed) {
+    const box = el('captcha');
+    box.classList.remove('is-shake');
+    void box.offsetWidth;
+    box.classList.add('is-shake');
+    setRunStatus('Сдвиньте ползунок вправо — так мы убедимся, что тест запускает человек.', 'error');
+    return;
+  }
   state.running = true;
   state.cancelPolling = false;
   state.activeRunId = null;
@@ -1485,6 +1649,7 @@ function init() {
   renderLeds();
   renderReport();
   setupTabs();
+  setupCaptcha();
   el('btnRun').addEventListener('click', runTests);
   el('btnClear').addEventListener('click', () => {
     clearResults();
