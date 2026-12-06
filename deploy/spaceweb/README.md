@@ -7,9 +7,10 @@ FTP-хост: `[removed-host]`, порт `21`, явный TLS, пассивны�
 ## Файлы
 
 1. `web/index.html` → `public_html/index.html`.
-2. `web/download/GostCheck.Agent.exe` → `public_html/download/GostCheck.Agent.exe`.
-3. `web/download/GostCheck.Agent.sha256` → `public_html/download/GostCheck.Agent.sha256`.
-4. `deploy/spaceweb/.htaccess` → `public_html/.htaccess`.
+2. `web/feedback.php` → `public_html/feedback.php` (форма обратной связи, письма на `tls@october-art.ru`).
+3. `web/download/GostCheck.Agent.exe` → `public_html/download/GostCheck.Agent.exe`.
+4. `web/download/GostCheck.Agent.sha256` → `public_html/download/GostCheck.Agent.sha256`.
+5. `deploy/spaceweb/.htaccess` → `public_html/.htaccess`.
 
 ## Проверка
 

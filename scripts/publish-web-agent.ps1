@@ -10,6 +10,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $repo 'src\GostCheck.Agent\GostCheck.Agent.csproj'
 $profile = Join-Path $repo 'src\GostCheck.Agent\Properties\PublishProfiles\PortableWinX64.pubxml'
 $page = Join-Path $repo 'web\index.html'
+$feedback = Join-Path $repo 'web\feedback.php'
 $download = Join-Path $repo 'web\download'
 $assets = Join-Path $repo 'web\assets'
 
@@ -75,6 +76,9 @@ if (Test-Path $SiteRoot) {
     $siteDownload = Join-Path $SiteRoot 'download'
     New-Item -ItemType Directory -Force $siteDownload | Out-Null
     Copy-Item $page (Join-Path $SiteRoot 'index.html') -Force
+    if (Test-Path $feedback) {
+        Copy-Item $feedback (Join-Path $SiteRoot 'feedback.php') -Force
+    }
     if (Test-Path $assets) {
         $siteAssets = Join-Path $SiteRoot 'assets'
         New-Item -ItemType Directory -Force $siteAssets | Out-Null

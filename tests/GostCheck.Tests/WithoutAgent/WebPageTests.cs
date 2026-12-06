@@ -63,7 +63,7 @@ public class WebPageTests
         Assert.False(html.Contains("document.cookie", StringComparison.OrdinalIgnoreCase));
         Assert.False(html.Contains("showSaveFilePicker", StringComparison.OrdinalIgnoreCase));
         Assert.False(html.Contains("URL.createObjectURL", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains("form-action 'none'", html);
+        Assert.Contains("form-action 'self'", html);
     }
 
     [Fact]
@@ -83,6 +83,31 @@ public class WebPageTests
         Assert.DoesNotContain("777 40 59", html);
         Assert.DoesNotContain("777 40 58", html);
         Assert.DoesNotContain("corporate@psbank.ru", html);
+    }
+
+    [Fact]
+    public void WebPage_ContainsFeedbackFormWithAttachmentAndContacts()
+    {
+        string html = File.ReadAllText(WebPagePath());
+        string php = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "web", "feedback.php"));
+
+        Assert.Contains("id=\"btnFeedback\"", html);
+        Assert.Contains("id=\"feedbackForm\"", html);
+        Assert.Contains("action=\"feedback.php\"", html);
+        Assert.Contains("enctype=\"multipart/form-data\"", html);
+        foreach (string name in new[] { "subject", "message", "name", "email", "phone", "attachment" })
+        {
+            Assert.Contains($"name=\"{name}\"", html);
+        }
+        Assert.Contains("accept=\"image/png,image/jpeg,image/gif,image/webp,application/pdf\"", html);
+        Assert.Contains("не больше 5 МБ", html);
+        Assert.Contains("Укажите почту или телефон", html);
+
+        Assert.Contains("tls@october-art.ru", php);
+        Assert.Contains("FILTER_VALIDATE_EMAIL", php);
+        Assert.Contains("application/pdf", php);
+        Assert.Contains("FEEDBACK_MAX_FILE", php);
+        Assert.Contains("is_uploaded_file", php);
     }
 
     [Fact]

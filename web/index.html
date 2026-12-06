@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:17890 http://localhost:17890 https://corporate.psbank.ru https://corporate.psbank.ru:9443; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:17890 http://localhost:17890 https://corporate.psbank.ru https://corporate.psbank.ru:9443; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
 <title>Тест шифрованного канала TLS ГОСТ — GostCheck 1.1</title>
 <link rel="icon" href="assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="assets/logo-tls-gost.png">
@@ -386,6 +386,86 @@
     font-size: 11.5px;
   }
   .footer p { margin: 4px 0; }
+  .feedback-text { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; }
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px;
+    background: rgba(20, 30, 55, .55);
+    overflow-y: auto;
+  }
+  .modal {
+    width: 100%;
+    max-width: 620px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 24px 60px rgba(10, 20, 45, .35);
+    padding: 20px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .modal-head h2 { margin: 0; font-size: 18px; color: var(--navy); }
+  .modal-close {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+  .modal-close:hover { color: var(--navy); }
+  .field { margin-bottom: 12px; }
+  .field > label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #3f4c63;
+  }
+  .field input[type="text"],
+  .field input[type="email"],
+  .field input[type="tel"],
+  .field textarea {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+  }
+  .field textarea { resize: vertical; min-height: 110px; }
+  .field input:focus, .field textarea:focus {
+    outline: 2px solid rgba(26,43,109,.18);
+    border-color: #9fb0d3;
+  }
+  .field input[type="file"] { width: 100%; font-size: 12.5px; }
+  .field.is-invalid input, .field.is-invalid textarea { border-color: var(--red); }
+  .field-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .req { color: var(--red); }
+  .hint { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .modal-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .modal-actions .status { flex-basis: 100%; margin-left: 0; }
   .hidden { display: none !important; }
   @keyframes blink { from { opacity: .3; } to { opacity: 1; } }
   @media (max-width: 760px) {
@@ -396,6 +476,7 @@
     .download-box { grid-template-columns: 1fr; }
     .form-grid { grid-template-columns: 1fr; }
     .form-grid label { margin-bottom: -4px; }
+    .field-row { grid-template-columns: 1fr; }
     .card { padding: 14px; }
     .agent-actions { width: 100%; }
     .agent-actions .btn { flex: 1; }
@@ -600,6 +681,18 @@
         </table>
       </div>
     </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Обратная связь</h2>
+        <span class="muted">Сообщение уйдёт в поддержку</span>
+      </div>
+      <p class="feedback-text">
+        Нашли ошибку, что-то не работает или остались вопросы? Напишите нам — приложите
+        скриншот или документ PDF, если это поможет.
+      </p>
+      <button class="btn btn-primary" type="button" id="btnFeedback">Написать в поддержку</button>
+    </div>
   </section>
 </main>
 
@@ -607,6 +700,52 @@
   <p>GostCheck 1.1 · «Тест шифрованного канала TLS ГОСТ» · веб-версия</p>
   <p>Отчёт формируется в памяти страницы. Файлы на диск не записываются. Агент не устанавливается в ОС.</p>
 </footer>
+
+<div class="modal-overlay hidden" id="feedbackModal" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="feedbackTitle">Обратная связь</h2>
+      <button class="modal-close" type="button" id="btnFeedbackClose" aria-label="Закрыть">&times;</button>
+    </div>
+    <form id="feedbackForm" action="feedback.php" method="post" enctype="multipart/form-data" novalidate>
+      <div class="field">
+        <label for="fbSubject">Тема <span class="req">*</span></label>
+        <input id="fbSubject" name="subject" type="text" maxlength="200" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="fbMessage">Текст сообщения <span class="req">*</span></label>
+        <textarea id="fbMessage" name="message" rows="6" maxlength="5000"></textarea>
+      </div>
+      <div class="field">
+        <label for="fbName">Имя <span class="req">*</span></label>
+        <input id="fbName" name="name" type="text" maxlength="100" autocomplete="name">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="fbEmail">Почта</label>
+          <input id="fbEmail" name="email" type="email" maxlength="120" autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="fbPhone">Телефон</label>
+          <input id="fbPhone" name="phone" type="tel" maxlength="30" autocomplete="tel">
+        </div>
+      </div>
+      <p class="hint">Укажите почту или телефон — чтобы мы могли ответить. Одно из двух обязательно.</p>
+      <div class="field">
+        <label for="fbFile">Прикрепить файл</label>
+        <input id="fbFile" name="attachment" type="file"
+               accept="image/png,image/jpeg,image/gif,image/webp,application/pdf">
+        <p class="hint">Картинка или PDF, не больше 5 МБ. Необязательно.</p>
+      </div>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="submit" id="btnFeedbackSend">Отправить</button>
+        <button class="btn btn-ghost" type="button" id="btnFeedbackCancel">Отмена</button>
+        <span class="status" id="feedbackStatus" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+  </div>
+</div>
 
 <script>
 'use strict';
@@ -1234,6 +1373,114 @@ async function loadAgentHash() {
   }
 }
 
+const FEEDBACK_MAX_FILE = 5 * 1024 * 1024;
+const FEEDBACK_FILE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf'];
+let feedbackSending = false;
+
+function setFeedbackStatus(text, kind) {
+  const node = el('feedbackStatus');
+  node.textContent = text || '';
+  node.classList.remove('is-error', 'is-ok');
+  if (kind === 'error') node.classList.add('is-error');
+  if (kind === 'ok') node.classList.add('is-ok');
+}
+
+function markFeedbackInvalid(id, invalid) {
+  const field = el(id).closest('.field');
+  if (field) field.classList.toggle('is-invalid', invalid);
+}
+
+function openFeedback() {
+  el('feedbackForm').reset();
+  for (const id of ['fbSubject', 'fbMessage', 'fbName', 'fbEmail', 'fbPhone', 'fbFile']) {
+    markFeedbackInvalid(id, false);
+  }
+  setFeedbackStatus('');
+  el('feedbackModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  el('fbSubject').focus();
+}
+
+function closeFeedback() {
+  el('feedbackModal').classList.add('hidden');
+  document.body.style.overflow = '';
+  el('btnFeedback').focus();
+}
+
+function validateFeedback() {
+  const subject = el('fbSubject').value.trim();
+  const message = el('fbMessage').value.trim();
+  const name = el('fbName').value.trim();
+  const email = el('fbEmail').value.trim();
+  const phone = el('fbPhone').value.trim();
+  const file = el('fbFile').files[0];
+  const errors = [];
+
+  markFeedbackInvalid('fbSubject', !subject);
+  markFeedbackInvalid('fbMessage', !message);
+  markFeedbackInvalid('fbName', !name);
+  if (!subject) errors.push('Укажите тему.');
+  if (!message) errors.push('Напишите текст сообщения.');
+  if (!name) errors.push('Укажите имя.');
+
+  const emailValid = !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const phoneValid = !phone || /^[+\d][\d\s()\-]{4,29}$/.test(phone);
+  markFeedbackInvalid('fbEmail', !emailValid || (!email && !phone));
+  markFeedbackInvalid('fbPhone', !phoneValid || (!email && !phone));
+  if (!email && !phone) errors.push('Укажите почту или телефон — чтобы мы могли ответить.');
+  if (email && !emailValid) errors.push('Проверьте адрес почты.');
+  if (phone && !phoneValid) errors.push('Проверьте номер телефона.');
+
+  if (file) {
+    const typeOk = FEEDBACK_FILE_TYPES.includes(file.type) ||
+      /\.(png|jpe?g|gif|webp|pdf)$/i.test(file.name);
+    if (!typeOk) {
+      errors.push('Прикрепите картинку (PNG, JPG, GIF, WEBP) или документ PDF.');
+    } else if (file.size > FEEDBACK_MAX_FILE) {
+      errors.push('Файл больше 5 МБ. Прикрепите файл меньшего размера.');
+    }
+  }
+
+  if (errors.length) {
+    setFeedbackStatus(errors[0], 'error');
+    return false;
+  }
+  return true;
+}
+
+async function submitFeedback(event) {
+  event.preventDefault();
+  if (feedbackSending) return;
+  setFeedbackStatus('');
+  if (!validateFeedback()) return;
+
+  const button = el('btnFeedbackSend');
+  feedbackSending = true;
+  button.disabled = true;
+  button.textContent = 'Отправка…';
+
+  try {
+    const response = await fetch('feedback.php', {
+      method: 'POST',
+      headers: { 'Accept': 'application/json' },
+      body: new FormData(el('feedbackForm'))
+    });
+    let data = null;
+    try { data = await response.json(); } catch { /* ответ без JSON */ }
+    if (!response.ok || !data || data.ok !== true) {
+      throw new Error((data && data.error) || 'Не удалось отправить сообщение.');
+    }
+    el('feedbackForm').reset();
+    setFeedbackStatus('Спасибо! Сообщение отправлено.', 'ok');
+  } catch (error) {
+    setFeedbackStatus((error && error.message) || 'Не удалось отправить сообщение. Попробуйте ещё раз.', 'error');
+  } finally {
+    feedbackSending = false;
+    button.disabled = false;
+    button.textContent = 'Отправить';
+  }
+}
+
 function init() {
   renderLeds();
   renderReport();
@@ -1256,6 +1503,18 @@ function init() {
   });
   el('btnProxyApply').addEventListener('click', applyProxy);
   el('btnProxyClear').addEventListener('click', clearProxy);
+  el('btnFeedback').addEventListener('click', openFeedback);
+  el('btnFeedbackClose').addEventListener('click', closeFeedback);
+  el('btnFeedbackCancel').addEventListener('click', closeFeedback);
+  el('feedbackForm').addEventListener('submit', submitFeedback);
+  el('feedbackModal').addEventListener('click', (event) => {
+    if (event.target === el('feedbackModal')) closeFeedback();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !el('feedbackModal').classList.contains('hidden')) {
+      closeFeedback();
+    }
+  });
 
   checkAgent();
   setInterval(checkAgent, 4000);
