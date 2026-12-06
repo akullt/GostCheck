@@ -599,9 +599,6 @@
           </tbody>
         </table>
       </div>
-      <div class="note">
-        Поддержка: 8 800 222 00 05 · +7 (495) 777 40 59 · corporate@psbank.ru
-      </div>
     </div>
   </section>
 </main>
@@ -838,23 +835,17 @@ function renderAgentPanel(online) {
   panel.classList.toggle('online', online);
 
   if (online && state.agent) {
-    title.textContent = 'Локальный агент подключён';
-    hint.textContent = `Версия ${state.agent.version} · ${state.agentBase} · доступны все 14 проверок`;
+    title.textContent = 'Агент подключён';
+    hint.textContent = `Версия ${state.agent.version} · доступны все 14 проверок`;
     hint.title = '';
     return;
   }
 
-  title.textContent = 'Локальный агент не запущен';
-  const originNote = `Источник страницы: ${location.origin}.`;
-  if (state.agentError) {
-    hint.textContent = `Агент не найден. ${originNote} Ошибка: ${state.agentError}. ` +
-      'Разрешите сайту доступ к локальной сети и нажмите «Проверить снова».';
-    hint.title = state.agentError;
-  } else {
-    hint.textContent = `Доступны 3 проверки в браузере. ${originNote} ` +
-      'Скачайте и запустите агент для полного прогона 14/14.';
-    hint.title = '';
-  }
+  title.textContent = 'Агент не запущен';
+  hint.textContent = 'Скачайте агент кнопкой выше и запустите файл GostCheck.Agent.exe. ' +
+    'Затем нажмите «Проверить снова» — проверим все 14 параметров. ' +
+    'Если агент уже запущен, нажмите «Проверить снова» ещё раз.';
+  hint.title = state.agentError || '';
 }
 
 function connectionErrorText(error) {
@@ -1105,13 +1096,11 @@ async function runTests() {
       setRunStatus('Агент подключён. Выполняется полный прогон 14 проверок…');
       await runAgentGroup();
     } else {
-      const reason = state.agentError ? ` (${state.agentError})` : '';
-      setRunStatus(`Агент не найден${reason}. Выполняются браузерные проверки группы A…`);
+      setRunStatus('Агент не запущен. Проверяем доступные параметры в браузере…');
       await runBrowserGroup();
       setRunStatus(
-        'Группа A выполнена. Для полного прогона запустите GostCheck.Agent.exe ' +
-        'и разрешите сайту доступ к локальной сети.',
-        'error'
+        'Готово. Чтобы проверить все 14 параметров, скачайте агент, запустите ' +
+        'GostCheck.Agent.exe и нажмите «Тест» ещё раз.'
       );
     }
   } catch (error) {
@@ -1260,8 +1249,8 @@ function init() {
     await checkAgent();
     setRunStatus(
       state.agent
-        ? `Агент подключён: ${state.agentBase}`
-        : `Агент не найден: ${state.agentError || 'нет ответа'}`,
+        ? 'Агент подключён. Можно запускать тест.'
+        : 'Агент не запущен. Скачайте и запустите GostCheck.Agent.exe, затем нажмите «Проверить снова».',
       state.agent ? 'ok' : 'error'
     );
   });
