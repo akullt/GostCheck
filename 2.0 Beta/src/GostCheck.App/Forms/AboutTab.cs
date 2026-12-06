@@ -1,8 +1,10 @@
+using System.Diagnostics;
+
 namespace GostCheck.App.Forms;
 
 /// <summary>
-/// Вкладка «О программе»: назначение, разработчик, заказчик, лицензия
-/// Freeware, контакты поддержки и уведомление о конфиденциальности.
+/// Вкладка «О программе»: назначение, разработчик, лицензия Freeware,
+/// связь с разработчиком и уведомление о конфиденциальности.
 /// </summary>
 internal sealed class AboutTab : UserControl
 {
@@ -85,18 +87,82 @@ internal sealed class AboutTab : UserControl
             "Выполняет 14 проверок и предлагает 8 действий по устранению несоответствий: браузер и " +
             "TLS/ГОСТ, КриптоПро CSP, драйверы/плагин/расширение Рутокен, сертификаты и CRL. " +
             "Есть прокси, права администратора и текстовый отчёт.\n\n" +
-            "Разработчик и заказчик\n" +
-            "Автор (разработчик): Кулачинский Алексей Витальевич\n" +
-            "Заказчик: ПАО «Банк ПСБ»"), 0, 0);
+            "Разработчик\n" +
+            "Кулачинский Алексей Витальевич"), 0, 0);
 
-        columns.Controls.Add(BuildTextBlock(
-            "Контакты поддержки Банка и ДБО\n" +
-            "ПАО «Банк ПСБ» — служба поддержки ДБО «PSB Corporate»:\n" +
-            "• 8 800 222 00 05 (бесплатно по РФ)\n" +
-            "• +7 (495) 777 40 59\n" +
-            "• E-mail: corporate@psbank.ru"), 1, 0);
+        columns.Controls.Add(BuildContactBlock(), 1, 0);
 
         return columns;
+    }
+
+    /// <summary>
+    /// Связь с разработчиком: почта и активная ссылка на сайт с формой
+    /// обратной связи.
+    /// </summary>
+    private static Control BuildContactBlock()
+    {
+        const string email = "tls@october-art.ru";
+        const string site = "https://october-art.ru/";
+        string text =
+            "Для связи с разработчиком можно написать письмо на почту " + email +
+            " или нажать кнопку обратной связи на сайте " + site +
+            " (раздел «О программе»).";
+
+        var panel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent,
+        };
+        var link = new LinkLabel
+        {
+            Dock = DockStyle.Fill,
+            Text = text,
+            Font = Theme.Small,
+            ForeColor = Theme.TextMain,
+            LinkColor = Theme.Indigo,
+            VisitedLinkColor = Theme.TextMuted,
+            ActiveLinkColor = Theme.Orange,
+            AutoSize = false,
+            UseCompatibleTextRendering = true,
+            BackColor = Color.Transparent,
+            LinkBehavior = LinkBehavior.HoverUnderline,
+        };
+        panel.Controls.Add(link);
+        panel.Controls.Add(new Label
+        {
+            Dock = DockStyle.Top,
+            Height = 24,
+            Text = "Связь с разработчиком",
+            Font = Theme.SmallBold,
+            ForeColor = Theme.TextMain,
+            AutoSize = false,
+        });
+
+        int emailStart = text.IndexOf(email, StringComparison.Ordinal);
+        link.Links.Add(emailStart, email.Length, "mailto:" + email);
+        int siteStart = text.IndexOf(site, StringComparison.Ordinal);
+        link.Links.Add(siteStart, site.Length, site);
+        link.LinkClicked += (_, e) =>
+        {
+            if (e.Link?.LinkData is string url)
+            {
+                OpenUrl(url);
+            }
+        };
+
+        return panel;
+    }
+
+    private static void OpenUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            // Отсутствие браузера или почтового клиента не должно прерывать работу.
+        }
     }
 
     private static Label BuildTextBlock(string text) => new()
