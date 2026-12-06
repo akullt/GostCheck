@@ -72,8 +72,6 @@ public class WebPageTests
         string html = File.ReadAllText(WebPagePath());
 
         Assert.Contains("Тест шифрованного канала TLS ГОСТ", html);
-        Assert.False(html.Contains("Тест и настройка шифрованного канала", StringComparison.Ordinal),
-            "старое название не должно встречаться");
         Assert.Contains("assets/logo-tls-gost.png", html);
         Assert.Contains("download/GostCheck.Agent.cer", html);
         Assert.Contains("самоподписанным сертификатом", html);
@@ -99,6 +97,27 @@ public class WebPageTests
         Assert.Contains("if (!captchaPassed)", html);
         Assert.False(html.Contains("sessionStorage", StringComparison.OrdinalIgnoreCase),
             "проверка должна жить в памяти страницы, без хранилищ");
+    }
+
+    [Fact]
+    public void WebPage_ContainsTuningTabWithBetaDownloads()
+    {
+        string html = File.ReadAllText(WebPagePath());
+
+        int testing = html.IndexOf("data-page=\"page-testing\"", StringComparison.Ordinal);
+        int tuning = html.IndexOf("data-page=\"page-tuning\"", StringComparison.Ordinal);
+        int proxy = html.IndexOf("data-page=\"page-proxy\"", StringComparison.Ordinal);
+        Assert.True(testing >= 0 && tuning > testing && proxy > tuning,
+            "вкладка «Настройка» должна идти сразу после «Тестирование»");
+
+        Assert.Contains("Тест и настройка шифрованного канала TLS ГОСТ", html);
+        Assert.Contains("Версия 2.0 Beta", html);
+        Assert.Contains("Программа проходит этап тестирования", html);
+        Assert.Contains("href=\"download/GostCheck-2.0-beta-portable.exe\"", html);
+        Assert.Contains("href=\"download/GostCheck-2.0-beta-setup.msi\"", html);
+        Assert.Contains("Портативная версия", html);
+        Assert.Contains("Установочный пакет MSI", html);
+        Assert.Contains(".NET 8 Desktop Runtime", html);
     }
 
     [Fact]

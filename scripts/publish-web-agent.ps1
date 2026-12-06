@@ -13,6 +13,8 @@ $page = Join-Path $repo 'web\index.html'
 $feedback = Join-Path $repo 'web\feedback.php'
 $download = Join-Path $repo 'web\download'
 $assets = Join-Path $repo 'web\assets'
+$v2portable = Join-Path $repo '2.0 Beta\publish\relis\GUI_Portable_WinX64\GostCheck.App.exe'
+$v2msi = Join-Path $repo '2.0 Beta\publish\relis\Installer_MSI\GostCheck.Setup.msi'
 
 Write-Host 'Публикация GostCheck.Agent (win-x64, self-contained, single-file)...'
 dotnet publish $project -p:PublishProfile=$profile --nologo
@@ -23,6 +25,15 @@ if (-not (Test-Path $published)) { throw "Не найден опубликова
 
 New-Item -ItemType Directory -Force $download | Out-Null
 Copy-Item $published (Join-Path $download 'GostCheck.Agent.exe') -Force
+
+if (Test-Path $v2portable) {
+    Copy-Item $v2portable (Join-Path $download 'GostCheck-2.0-beta-portable.exe') -Force
+    Write-Host 'Скопирована портативная версия 2.0 Beta.'
+}
+if (Test-Path $v2msi) {
+    Copy-Item $v2msi (Join-Path $download 'GostCheck-2.0-beta-setup.msi') -Force
+    Write-Host 'Скопирован MSI 2.0 Beta.'
+}
 
 if ($Sign) {
     Write-Host 'Подпись агента самоподписанным сертификатом...'
@@ -91,6 +102,11 @@ if (Test-Path $SiteRoot) {
     }
     if (Test-Path $archive) {
         Copy-Item $archive $siteDownload -Force
+    }
+    foreach ($name in 'GostCheck-2.0-beta-portable.exe', 'GostCheck-2.0-beta-setup.msi') {
+        if (Test-Path (Join-Path $download $name)) {
+            Copy-Item (Join-Path $download $name) $siteDownload -Force
+        }
     }
     Write-Host "Сайт обновлён: $SiteRoot"
 } else {

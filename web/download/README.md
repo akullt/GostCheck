@@ -1,4 +1,20 @@
-# Загрузка локального агента
+# Загрузка программ
+
+## GostCheck 2.0 Beta — тест и настройка TLS ГОСТ
+
+Для вкладки «Настройка» здесь публикуются две версии отдельной программы:
+
+- `GostCheck-2.0-beta-portable.exe` — портативная self-contained версия,
+  без установки и без .NET;
+- `GostCheck-2.0-beta-setup.msi` — MSI для установки в профиль пользователя,
+  требует .NET 8 Desktop Runtime.
+
+Исходные артефакты: `2.0 Beta\publish\relis\GUI_Portable_WinX64\GostCheck.App.exe`
+и `2.0 Beta\publish\relis\Installer_MSI\GostCheck.Setup.msi`. Обе версии —
+2.0.0-beta, без Authenticode-подписи, поэтому SmartScreen может показать
+предупреждение о неизвестном издателе.
+
+## Локальный агент GostCheck 1.1
 
 В этом каталоге публикуется переносимый агент:
 

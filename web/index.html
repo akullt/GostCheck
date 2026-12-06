@@ -397,6 +397,37 @@
   }
   .download-meta code { font-size: 11px; color: #3d4d67; }
   .download-links { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+  .tuning-lead { margin: 0; font-size: 13px; }
+  .tuning-versions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .tuning-version {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fbfcfe;
+  }
+  .tuning-version h3 { margin: 0; color: var(--navy); font-size: 15px; }
+  .tuning-version p { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .tuning-version .btn { margin-top: auto; align-self: flex-start; }
+  .tuning-meta { font-size: 11.5px; color: var(--muted); }
+  .beta-warning {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border: 1px solid #f0c9ad;
+    border-radius: 8px;
+    background: #fff7f1;
+    color: #8a4a1c;
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  .beta-warning b { color: #7a3f16; }
   .steps { margin: 12px 0 0; padding-left: 20px; color: var(--text); font-size: 12.5px; }
   .steps li { margin: 5px 0; }
   .note {
@@ -542,6 +573,8 @@
     .form-grid label { margin-bottom: -4px; }
     .field-row { grid-template-columns: 1fr; }
     .actions .status { flex-basis: 100%; }
+    .tuning-versions { grid-template-columns: 1fr; }
+    .tuning-version .btn { align-self: stretch; }
     .card { padding: 14px; }
     .agent-actions { width: 100%; }
     .agent-actions .btn { flex: 1; }
@@ -565,9 +598,10 @@
 
 <nav class="tabs" aria-label="Разделы">
   <div class="tabs-inner" role="tablist">
-    <button class="tab active" type="button" role="tab" aria-selected="true" data-page="page-testing">Тестирование</button>
-    <button class="tab" type="button" role="tab" aria-selected="false" data-page="page-proxy">Настройки прокси</button>
-    <button class="tab" type="button" role="tab" aria-selected="false" data-page="page-about">О программе</button>
+    <button class="tab active" type="button" role="tab" aria-selected="true" id="tab-testing" data-page="page-testing">Тестирование</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" id="tab-tuning" data-page="page-tuning">Настройка</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" id="tab-proxy" data-page="page-proxy">Настройки прокси</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" id="tab-about" data-page="page-about">О программе</button>
   </div>
 </nav>
 
@@ -661,6 +695,55 @@
           <a class="btn btn-ghost btn-small" href="download/GostCheck.Agent.zip" download>Архив с сертификатом</a>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-tuning" role="tabpanel" aria-labelledby="tab-tuning">
+    <div class="card">
+      <div class="card-head">
+        <h2>Настройка шифрованного канала TLS ГОСТ</h2>
+        <span class="muted">Версия 2.0 Beta · Windows 10/11</span>
+      </div>
+      <p class="tuning-lead">
+        Для настройки шифрованного канала TLS ГОСТ скачайте отдельную программу
+        «Тест и настройка шифрованного канала TLS ГОСТ». Она проверяет 14 параметров
+        рабочего места и помогает установить и настроить Яндекс Браузер, КриптоПро CSP,
+        драйверы и плагин Рутокен, корневые сертификаты и списки отзыва.
+      </p>
+      <div class="beta-warning">
+        <b>Программа проходит этап тестирования.</b> Версия 2.0 Beta может работать
+        с ошибками и неполадками — используйте её с осторожностью, а на критичных
+        рабочих местах дождитесь финальной версии. Windows может предупредить
+        о неизвестном издателе: «Подробнее» → «Выполнить всё равно».
+      </div>
+      <div class="tuning-versions">
+        <div class="tuning-version">
+          <h3>Портативная версия</h3>
+          <p>
+            Один файл, установка не нужна. Скопируйте его в любую папку и запустите
+            двойным щелчком. Работает без прав администратора, .NET устанавливать
+            не требуется.
+          </p>
+          <span class="tuning-meta">Windows 10/11 x64 · около 69 МБ</span>
+          <a class="btn btn-secondary" href="download/GostCheck-2.0-beta-portable.exe"
+             download="GostCheck-2.0-beta-portable.exe">Скачать портативную версию</a>
+        </div>
+        <div class="tuning-version">
+          <h3>Установочный пакет MSI</h3>
+          <p>
+            Устанавливает программу для текущего пользователя и добавляет ярлыки
+            в меню «Пуск» и на рабочий стол. Для работы нужен установленный
+            .NET 8 Desktop Runtime.
+          </p>
+          <span class="tuning-meta">Windows 10/11 x64 · около 0,6 МБ без .NET</span>
+          <a class="btn btn-secondary" href="download/GostCheck-2.0-beta-setup.msi"
+             download="GostCheck-2.0-beta-setup.msi">Скачать MSI</a>
+        </div>
+      </div>
+      <p class="hint">
+        Обе версии содержат одну и ту же программу 2.0 Beta. Если сомневаетесь,
+        выбирайте портативную — она запускается сразу и не требует установки.
+      </p>
     </div>
   </section>
 
