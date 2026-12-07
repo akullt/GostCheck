@@ -4,38 +4,44 @@ using System.Text;
 namespace GostCheck.Diagnostics;
 
 /// <summary>
-/// Обнуление копий конфиденциальных данных в памяти перед освобождением.
-/// Строки в .NET неизменяемы, поэтому дополнительно обнуляются байтовые
-/// буферы, создаваемые из секретов (в том числе при формировании Basic-auth).
+/// Обнуление изменяемых буферов с конфиденциальными данными.
+/// Строки в .NET неизменяемы: «обнулить» string невозможно, поэтому
+/// секреты не должны храниться в строках дольше необходимого и никогда
+/// не записываются на диск. Для изменяемых буферов (char[], byte[])
+/// обнуление выполняется по-настоящему.
 /// </summary>
 public static class SecretCleaner
 {
-    public static void Zero(string? value)
-    {
-        if (string.IsNullOrEmpty(value)) return;
-        byte[] buffer = Encoding.Unicode.GetBytes(value);
-        CryptographicOperations.ZeroMemory(buffer);
-    }
-
     public static void Zero(char[]? chars)
     {
         if (chars == null || chars.Length == 0) return;
-        byte[] buffer = Encoding.Unicode.GetBytes(chars);
-        CryptographicOperations.ZeroMemory(buffer);
         Array.Clear(chars);
+    }
+
+    public static void Zero(byte[]? bytes)
+    {
+        if (bytes == null || bytes.Length == 0) return;
+        CryptographicOperations.ZeroMemory(bytes);
     }
 
     public static byte[] EncodeCredentials(string user, string password)
     {
-        string value = user + ":" + password;
-        byte[] bytes = Encoding.ASCII.GetBytes(value);
+        // Не склеиваем user:password в ещё одну неизменяемую строку.
+        byte[] userBytes = Encoding.ASCII.GetBytes(user);
+        byte[] passwordBytes = Encoding.ASCII.GetBytes(password);
+        byte[] plain = new byte[userBytes.Length + 1 + passwordBytes.Length];
         try
         {
-            return Encoding.ASCII.GetBytes(Convert.ToBase64String(bytes));
+            Buffer.BlockCopy(userBytes, 0, plain, 0, userBytes.Length);
+            plain[userBytes.Length] = (byte)':';
+            Buffer.BlockCopy(passwordBytes, 0, plain, userBytes.Length + 1, passwordBytes.Length);
+            return Encoding.ASCII.GetBytes(Convert.ToBase64String(plain));
         }
         finally
         {
-            CryptographicOperations.ZeroMemory(bytes);
+            CryptographicOperations.ZeroMemory(userBytes);
+            CryptographicOperations.ZeroMemory(passwordBytes);
+            CryptographicOperations.ZeroMemory(plain);
         }
     }
 }

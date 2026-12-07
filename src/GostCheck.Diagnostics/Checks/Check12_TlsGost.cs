@@ -55,6 +55,12 @@ public sealed class Check12_TlsGost : ICheck, IProxyAware
             // Признак подмены сертификата прокси/DLP — несовпадение имени узла.
             var hostMismatch = policyErrors.HasFlag(SslPolicyErrors.RemoteCertificateNameMismatch);
             var chainError = policyErrors.HasFlag(SslPolicyErrors.RemoteCertificateChainErrors);
+            // Отсутствие сертификата — это не «пустая цепочка», а недоверенное
+            // соединение: раньше этот флаг игнорировался и проверка могла
+            // показать успех с пустыми Subject/Issuer.
+            var certificateMissing =
+                policyErrors.HasFlag(SslPolicyErrors.RemoteCertificateNotAvailable);
+            bool hasCertificate = serverCert != null;
 
             var details = new Dictionary<string, string>
             {
@@ -64,7 +70,8 @@ public sealed class Check12_TlsGost : ICheck, IProxyAware
                 ["SuiteMatch"] = isTarget ? "целевой 0xFF85" : (isGost ? "альтернативный ГОСТ" : "не ГОСТ"),
                 ["TargetSuite"] = "0xFF85 TLS_GOSTR341112_256_WITH_28147_CNT_IMIT",
                 ["HostNameMismatch"] = hostMismatch.ToString(),
-                ["ChainError"] = chainError.ToString()
+                ["ChainError"] = chainError.ToString(),
+                ["CertificateMissing"] = certificateMissing.ToString()
             };
 
             if (tunnel.ViaProxy && Proxy != null)
@@ -81,7 +88,12 @@ public sealed class Check12_TlsGost : ICheck, IProxyAware
 
             CheckStatus status;
             string msg;
-            if (hostMismatch || chainError)
+            if (certificateMissing || !hasCertificate)
+            {
+                status = CheckStatus.Fail;
+                msg = "Сервер не предъявил сертификат TLS — соединение не может быть доверенным";
+            }
+            else if (hostMismatch || chainError)
             {
                 status = CheckStatus.Fail;
                 msg = hostMismatch
