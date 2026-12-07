@@ -250,6 +250,84 @@ internal sealed class TestingTab : UserControl
         }
     }
 
+    /// <summary>
+    /// Повторно выполняет одну проверку и обновляет её диод/строку отчёта.
+    /// Нужен вкладке «Настройка» после успешного действия, чтобы не запускать
+    /// все 14 проверок и не показывать пользователю устаревший результат.
+    /// </summary>
+    public async Task<CheckResult?> RunSingleAsync(int number)
+    {
+        if (_running) return null;
+        var check = _checks.FirstOrDefault(c => c.Number == number);
+        if (check == null) return null;
+
+        _running = true;
+        _cts = new CancellationTokenSource();
+        _testButton.Enabled = false;
+        _printButton.Enabled = false;
+        _status.Text = $"Повторная проверка №{number:00}: {check.DisplayName}…";
+
+        var progress = new Progress<(int Number, CheckResult Result)>(OnCheckCompleted);
+        Action<int> started = n =>
+        {
+            if (IsHandleCreated)
+                BeginInvoke(new Action(() => SetLed(n, LedState.Running)));
+        };
+        var runner = new CheckRunner(_checks, progress, started);
+        try
+        {
+            var result = await runner.RunCheckAsync(number, _cts.Token).ConfigureAwait(true);
+            MergeResult(number, result);
+            if (ContainsProxySign(result))
+            {
+                ProxyDetected = true;
+                _banner.Visible = true;
+            }
+            if (_results != null) LastRunAt = DateTime.Now;
+            _status.Text = $"Проверка №{number:00} завершена ({DateTime.Now:HH:mm:ss}): " +
+                StatusText(result.Status);
+            _printButton.Enabled = _results != null;
+            return result;
+        }
+        catch (OperationCanceledException)
+        {
+            _status.Text = "Проверка отменена";
+            return null;
+        }
+        finally
+        {
+            _running = false;
+            _testButton.Enabled = true;
+            _cts.Dispose();
+            _cts = null;
+        }
+    }
+
+    private void MergeResult(int number, CheckResult result)
+    {
+        if (_results == null) return;
+        var merged = _results.ToList();
+        int index = -1;
+        for (int i = 0; i < _checks.Count; i++)
+        {
+            if (_checks[i].Number == number) { index = i; break; }
+        }
+        if (index < 0) return;
+        while (merged.Count <= index)
+            merged.Add(new CheckResult(CheckStatus.Skipped, "Не проверялось", TimeSpan.Zero,
+                new Dictionary<string, string>()));
+        merged[index] = result;
+        _results = merged;
+    }
+
+    private static string StatusText(CheckStatus status) => status switch
+    {
+        CheckStatus.Success => "успешно",
+        CheckStatus.Fail => "ошибка",
+        CheckStatus.Skipped => "пропущена",
+        _ => "выполняется",
+    };
+
     private void OnCheckCompleted((int Number, CheckResult Result) item)
     {
         var state = item.Result.Status switch

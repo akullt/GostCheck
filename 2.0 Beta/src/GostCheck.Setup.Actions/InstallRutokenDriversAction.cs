@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Security.Principal;
 using GostCheck.Diagnostics;
 
 namespace GostCheck.Setup.Actions;
@@ -20,8 +19,8 @@ public sealed class InstallRutokenDriversAction : SetupActionBase
         "4B453385AC2C028A4786F2D47C34EF2699E14416";
 
     public InstallRutokenDriversAction(ActionDefinition definition, ActionJournal journal,
-        ProxySettings? proxy, AdminCredential? credential)
-        : base(definition.Name, definition.RelatedCheckNumber, journal, proxy, credential)
+        ProxySettings? proxy)
+        : base(definition.Name, definition.RelatedCheckNumber, journal, proxy)
     {
     }
 
@@ -46,26 +45,17 @@ public sealed class InstallRutokenDriversAction : SetupActionBase
             return ActionResult.Fail("Подпись или издатель драйверов не совпадает: " + signature.Status);
         report("Подпись Aktiv-Soft действительна. Установка драйверов...");
 
-        bool alreadyElevated = new WindowsPrincipal(WindowsIdentity.GetCurrent())
-            .IsInRole(WindowsBuiltInRole.Administrator);
-
-        int code;
-        if (Credential != null)
-            code = await Elevation.RunAsync(Credential,
-                () => RunInstallerAsync(file, useRunAs: false, ct)).ConfigureAwait(false);
-        else
-            code = await RunInstallerAsync(file, useRunAs: !alreadyElevated, ct).ConfigureAwait(false);
+        int code = await RunInstallerAsync(file, useRunAs: !Elevation.IsElevated, ct)
+            .ConfigureAwait(false);
 
         if (code == 0)
             return ActionResult.Ok("Драйверы Рутокен установлены с сайта производителя");
         if (code == -2)
             return ActionResult.Fail("Драйверы изменены после проверки подписи — установка отменена");
         if (code == -1223)
-            return ActionResult.Fail("Установка отменена в окне UAC. Подтвердите повышение прав " +
-                "или введите учётные данные администратора на вкладке «Настройка».");
+            return ActionResult.Fail("Установка отменена в окне UAC. Подтвердите повышение прав и повторите действие.");
         if (code == 740)
-            return ActionResult.Fail("Для установки драйверов нужны права администратора. " +
-                "Подтвердите UAC или введите учётные данные администратора.");
+            return ActionResult.Fail("Для установки драйверов нужны права администратора. Подтвердите запрос UAC.");
         return ActionResult.Fail("Установщик драйверов завершился с кодом " + code);
     }
 

@@ -61,25 +61,25 @@ public static class SetupActionCatalog
     };
 
     public static ISetupAction Create(ActionDefinition definition, ActionJournal journal,
-        ProxySettings? proxy = null, AdminCredential? credential = null)
+        ProxySettings? proxy = null)
         => definition.Id switch
         {
-            "cryptopro" => new InstallCryptoProAction(definition, journal, proxy, credential),
-            "install-browser" => new InstallYandexBrowserAction(definition, journal, proxy, credential),
+            "cryptopro" => new InstallCryptoProAction(definition, journal, proxy),
+            "install-browser" => new InstallYandexBrowserAction(definition, journal, proxy),
             "configure-browser" => new ConfigureYandexBrowserAction(definition, journal),
-            "rutoken-drivers" => new InstallRutokenDriversAction(definition, journal, proxy, credential),
-            "rutoken-plugin" => new InstallRutokenPluginAction(definition, journal, proxy, credential),
+            "rutoken-drivers" => new InstallRutokenDriversAction(definition, journal, proxy),
+            "rutoken-plugin" => new InstallRutokenPluginAction(definition, journal, proxy),
             "rutoken-extension" => new InstallRutokenExtensionAction(definition, journal, proxy),
             "root-certs" => new InstallRootCertificatesAction(definition, journal, proxy),
             "crl" => new InstallCrlAction(definition, journal, proxy),
-            _ => new PendingSetupAction(definition, journal, proxy, credential),
+            _ => new PendingSetupAction(definition, journal, proxy),
         };
 
     private sealed class PendingSetupAction : SetupActionBase
     {
         public PendingSetupAction(ActionDefinition definition, ActionJournal journal,
-            ProxySettings? proxy, AdminCredential? credential)
-            : base(definition.Name, definition.RelatedCheckNumber, journal, proxy, credential)
+            ProxySettings? proxy)
+            : base(definition.Name, definition.RelatedCheckNumber, journal, proxy)
         {
         }
 

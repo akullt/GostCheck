@@ -1,6 +1,6 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
       xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="программы «Тест и настройка TLS ГОСТ»"
+  <Package Name="GostCheck — Тест и настройка TLS ГОСТ (Beta)"
            Manufacturer="Кулачинский Алексей Витальевич"
            Version="2.0.0"
            UpgradeCode="4C0A3A57-3A7D-4366-ABBA-D78FCAA2ACBC"
@@ -10,7 +10,11 @@
            Compressed="yes">
 
     <MediaTemplate EmbedCab="yes" />
+    <!-- Бета и стабильная 2.0.0 имеют одинаковую версию MSI. AllowSameVersionUpgrades
+         позволяет стабильному пакету заменить бету (ProductCode у сборок разный),
+         а не уходить в режим maintenance. -->
     <MajorUpgrade Schedule="afterInstallInitialize"
+                  AllowSameVersionUpgrades="yes"
                   DowngradeErrorMessage="Установлена более новая версия GostCheck." />
 
     <!-- Framework-dependent сборка требует .NET 8 Desktop Runtime.

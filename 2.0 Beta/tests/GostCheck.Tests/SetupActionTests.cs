@@ -22,6 +22,15 @@ public class SetupActionTests
     }
 
     [Fact]
+    public void DownloadHelper_SendsProductUserAgent()
+    {
+        using var http = DownloadHelper.CreateHttpClient(null);
+
+        Assert.Contains("GostCheck", http.DefaultRequestHeaders.UserAgent.ToString(),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Catalog_CreatesConcreteActionsForBrowserAndCryptoPro()
     {
         var journal = new ActionJournal();

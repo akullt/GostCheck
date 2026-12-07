@@ -22,7 +22,14 @@ public static class DownloadHelper
         {
             handler = new SocketsHttpHandler { UseProxy = false };
         }
-        return new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+
+        var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        // API документации ДБО отклоняет запросы без браузерного User-Agent (403).
+        // Представляемся продуктом, а не выдаём себя за браузер: серверу достаточно
+        // непустого UA, а нам важно, чтобы запросы были идентифицируемы.
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("GostCheck/2.0 (+https://october-art.ru/)");
+        client.DefaultRequestHeaders.Accept.ParseAdd("*/*");
+        return client;
     }
 
     public static async Task<string> GetTextAsync(HttpClient http, string url, CancellationToken ct)

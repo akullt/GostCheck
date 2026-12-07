@@ -21,13 +21,12 @@ public sealed class ProxySettings
         && !string.IsNullOrWhiteSpace(Host)
         && Port is > 0 and < 65536;
 
-    /// <summary>Сброс параметров с обнулением копий секретов в памяти.</summary>
+    /// <summary>
+    /// Сброс параметров. Строки в .NET неизменяемы, поэтому достаточно
+    /// убрать ссылки: после этого сборщик мусора освободит память.
+    /// </summary>
     public void Clear()
     {
-        SecretCleaner.Zero(Host);
-        SecretCleaner.Zero(User);
-        SecretCleaner.Zero(Password);
-
         Enabled = false;
         Host = string.Empty;
         User = string.Empty;

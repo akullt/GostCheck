@@ -55,7 +55,8 @@ internal sealed class MainForm : ChromeForm
         _testingTab = new TestingTab(_proxySettings);
         _testingTab.CloseRequested += (_, _) => Close();
         _testingTab.PrintRequested += (_, _) => PrintReport();
-        _settingsTab = new SettingsTab(_actionJournal, _proxySettings, () => _testingTab.Results);
+        _settingsTab = new SettingsTab(_actionJournal, _proxySettings, () => _testingTab.Results,
+            number => _testingTab.RunSingleAsync(number));
         _settingsTab.SwitchToTestingRequested += (_, _) => SelectTab(0);
         _settingsTab.PrintReportRequested += (_, _) => PrintReport();
         _settingsTab.CloseRequested += (_, _) => Close();
@@ -137,10 +138,10 @@ internal sealed class MainForm : ChromeForm
     {
         _testingTab.Cancel();
 
-        // Конфиденциальные данные (параметры прокси, логин и пароль) не
-        // сохраняются на диск и обнуляются в памяти при закрытии окна.
+        // Параметры прокси не сохраняются на диск и очищаются при закрытии окна.
+        // Учётные данные администратора программа больше не запрашивает:
+        // повышение прав выполняет штатный UAC.
         _proxyTab.Clear();
-        _settingsTab.ClearSecrets();
 
         base.OnFormClosing(e);
     }

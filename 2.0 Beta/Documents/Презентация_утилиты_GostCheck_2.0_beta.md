@@ -108,7 +108,8 @@ GostCheck 2.0 beta — автономная портативная утилит�
 
 Общий помощник сетевых проверок — `ProxyConnector.OpenAsync(Host, Port, Proxy, timeout, ct)`:
 прямой TCP или HTTP CONNECT с Basic-авторизацией; учётные данные прокси кодируются
-через `SecretCleaner.EncodeCredentials()` и обнуляются после использования.
+через `SecretCleaner.EncodeCredentials()`; изменяемые буферы обнуляются после
+использования, а строки не хранятся дольше необходимого и не пишутся на диск.
 
 ### Кнопка «Печать»
 
@@ -133,7 +134,7 @@ proxy, credential)` и вызывает `ISetupAction.ExecuteAsync(progress, ct)
 
 | № | Кнопка (Id) | Выполняемый код | Действие | Связанная проверка |
 |---|---|---|---|---|
-| 1 | Установить Яндекс браузер (`install-browser`) | `InstallYandexBrowserAction.ExecuteCoreAsync()`, `InstallCoreAsync()` | Загрузка с `https://browser.yandex.ru/download/`, проверка Authenticode, тихая установка `/S`; при заданных учётных данных — `Elevation.RunAsync` | 01 |
+| 1 | Установить Яндекс браузер (`install-browser`) | `InstallYandexBrowserAction.ExecuteCoreAsync()`, `InstallCoreAsync()` | Загрузка с `https://browser.yandex.ru/download/`, проверка Authenticode, тихая установка `/S` для текущего пользователя | 01 |
 | 2 | Настроить Яндекс браузер (`configure-browser`) | `ConfigureYandexBrowserAction.ExecuteCoreAsync()`, `ToggleRutokenExtensionAsync()` | ГОСТ пишется в `Local State` (`BrowserConfigHelper.EnableGost`); расширение включается через UI Automation на `browser://extensions` (ScrollIntoView + щелчок по переключателю), затем состояние проверяется на диске | 02, 06 |
 | 3 | КриптоПро (`cryptopro`) | `InstallCryptoProAction.ExecuteCoreAsync()`, `DownloadAsync()`, `RunInstallerAsync()`, `BuildArguments()` | Скачивание подписанной сборки 5.0.13000 с зеркала (SHA256 `924F9E…`), проверка отпечатка издателя CRYPTO-PRO LLC, тихий запуск `-gm2 -silent -norestart -noyandex -lang rus -cadesargs … -args "/qn /norestart KCLEVEL=1 /L*v …"`, повторная проверка подписи в elevated-контексте; резерв — сборка 5.0.13840 с SHA256 `B2873B…` | 03, 04 |
 | 4 | Установить драйверы Рутокен (`rutoken-drivers`) | `InstallRutokenDriversAction.ExecuteCoreAsync()`, `DownloadAsync()`, `RunInstallerAsync()` | `https://download.rutoken.ru/Rutoken/Drivers/Current/rtDrivers.exe`, проверка подписи Aktiv-Soft, установка `/quiet /norestart`, прокси через stdin | 07 |
@@ -150,9 +151,11 @@ proxy, credential)` и вызывает `ISetupAction.ExecuteAsync(progress, ct)
 
 ### Повышение прав
 
-`Elevation.RunAsync(AdminCredential, …)` — `LogonUser` + `WindowsIdentity.RunImpersonatedAsync`
-без UAC, если в «Настройке» введены учётные данные администратора. Иначе действия с
-`Verb = "runas"` показывают UAC; отказ отображается понятным сообщением.
+Если процесс уже elevated, установщик запускается напрямую. Иначе используется
+`ProcessStartInfo.Verb = "runas"`: Windows показывает штатный UAC, а отказ
+(код 1223) отображается понятным сообщением. Пароль администратора программа
+не запрашивает и не хранит; имперсонация через `LogonUser` больше не применяется,
+потому что не повышала права дочерних процессов.
 
 ### Безопасность загрузок
 

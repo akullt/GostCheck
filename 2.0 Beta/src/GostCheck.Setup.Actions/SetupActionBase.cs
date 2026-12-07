@@ -11,20 +11,16 @@ public abstract class SetupActionBase : ISetupAction
     private readonly ActionJournal _journal;
 
     protected SetupActionBase(string name, int relatedCheckNumber, ActionJournal journal,
-        ProxySettings? proxy = null, AdminCredential? credential = null)
+        ProxySettings? proxy = null)
     {
         Name = name;
         RelatedCheckNumber = relatedCheckNumber;
         _journal = journal;
         Proxy = proxy;
-        Credential = credential;
     }
 
     /// <summary>Настройки прокси, общие с проверками.</summary>
     protected ProxySettings? Proxy { get; }
-
-    /// <summary>Учётные данные для точечного повышения (только в памяти).</summary>
-    protected AdminCredential? Credential { get; }
 
     public string Name { get; }
 

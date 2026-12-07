@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
-using System.Security.Principal;
 using GostCheck.Diagnostics;
 using GostCheck.Diagnostics.Checks;
 
@@ -39,8 +38,8 @@ public sealed class InstallCryptoProAction : SetupActionBase
         "&signature=true&os=Windows&product=csp";
 
     public InstallCryptoProAction(ActionDefinition definition, ActionJournal journal,
-        ProxySettings? proxy, AdminCredential? credential)
-        : base(definition.Name, definition.RelatedCheckNumber, journal, proxy, credential)
+        ProxySettings? proxy)
+        : base(definition.Name, definition.RelatedCheckNumber, journal, proxy)
     {
     }
 
@@ -86,16 +85,8 @@ public sealed class InstallCryptoProAction : SetupActionBase
         if (File.Exists(log)) File.Delete(log);
         DateTime started = DateTime.Now.AddSeconds(-5);
 
-        bool alreadyElevated = new WindowsPrincipal(WindowsIdentity.GetCurrent())
-            .IsInRole(WindowsBuiltInRole.Administrator);
-
-        int code;
-        if (Credential != null)
-            code = await Elevation.RunAsync(Credential,
-                () => RunInstallerAsync(file, log, useRunAs: false, ct)).ConfigureAwait(false);
-        else
-            code = await RunInstallerAsync(file, log, useRunAs: !alreadyElevated, ct)
-                .ConfigureAwait(false);
+        int code = await RunInstallerAsync(file, log, useRunAs: !Elevation.IsElevated, ct)
+            .ConfigureAwait(false);
 
         // 3010 — успех, требуется перезагрузка (мы её подавляем /norestart).
         if (code != 0 && code != 3010)
@@ -103,11 +94,9 @@ public sealed class InstallCryptoProAction : SetupActionBase
             if (code == -2)
                 return ActionResult.Fail("Дистрибутив изменён после проверки подписи — установка отменена");
             if (code == -1223)
-                return ActionResult.Fail("Установка отменена в окне UAC. Подтвердите повышение прав " +
-                    "или введите учётные данные администратора на вкладке «Настройка».");
+                return ActionResult.Fail("Установка отменена в окне UAC. Подтвердите повышение прав и повторите действие.");
             if (code == 740)
-                return ActionResult.Fail("Для установки нужны права администратора. " +
-                    "Подтвердите UAC или введите учётные данные администратора.");
+                return ActionResult.Fail("Для установки нужны права администратора. Подтвердите запрос UAC.");
             return ActionResult.Fail("Установщик КриптоПро завершился с кодом " + code +
                 ". Журнал: " + log);
         }

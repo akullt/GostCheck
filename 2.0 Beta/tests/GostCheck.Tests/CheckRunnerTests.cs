@@ -47,6 +47,33 @@ public class CheckRunnerTests
     }
 
     [Fact]
+    public async Task RunCheckAsync_RunsOnlyRequestedCheck()
+    {
+        int secondRuns = 0;
+        var first = new FakeCheck(1, false, _ => Task.FromResult(Ok()));
+        var second = new FakeCheck(2, false, _ =>
+        {
+            secondRuns++;
+            return Task.FromResult(Ok());
+        });
+
+        var result = await new CheckRunner(new[] { first, second })
+            .RunCheckAsync(2, CancellationToken.None);
+
+        Assert.Equal(CheckStatus.Success, result.Status);
+        Assert.Equal(1, secondRuns);
+    }
+
+    [Fact]
+    public async Task RunCheckAsync_ThrowsForUnknownNumber()
+    {
+        var runner = new CheckRunner(new[] { new FakeCheck(1, false, _ => Task.FromResult(Ok())) });
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            runner.RunCheckAsync(99, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task RunAllAsync_PublishesProgressForEveryCheck()
     {
         var seen = new List<int>();

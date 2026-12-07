@@ -106,11 +106,6 @@ internal sealed class ProxyTab : UserControl
     /// <summary>Полностью очищает параметры прокси из памяти и полей формы.</summary>
     public void Clear()
     {
-        // Обнуляем копии секретов до очистки контролов.
-        SecretCleaner.Zero(_host.Text);
-        SecretCleaner.Zero(_user.Text);
-        SecretCleaner.Zero(_password.Text);
-
         _enabled.Checked = false;
         _host.Clear();
         _port.Text = "8080";

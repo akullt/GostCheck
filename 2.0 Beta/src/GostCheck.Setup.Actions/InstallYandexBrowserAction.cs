@@ -12,8 +12,8 @@ public sealed class InstallYandexBrowserAction : SetupActionBase
     private const string DownloadUrl = "https://browser.yandex.ru/download/";
 
     public InstallYandexBrowserAction(ActionDefinition definition, ActionJournal journal,
-        ProxySettings? proxy, AdminCredential? credential)
-        : base(definition.Name, definition.RelatedCheckNumber, journal, proxy, credential)
+        ProxySettings? proxy)
+        : base(definition.Name, definition.RelatedCheckNumber, journal, proxy)
     {
     }
 
@@ -50,18 +50,10 @@ public sealed class InstallYandexBrowserAction : SetupActionBase
             return ActionResult.Fail("Подпись установщика не действительна: " + signature.Status);
 
         report("Подпись установщика действительна. Установка для текущего пользователя...");
-        bool installed = await InstallAsync(file, ct).ConfigureAwait(false);
+        bool installed = await InstallCoreAsync(file, ct).ConfigureAwait(false);
         return installed
             ? ActionResult.Ok("Яндекс Браузер установлен для текущего пользователя")
             : ActionResult.Fail("Установка не завершилась успешно (код возврата не 0)");
-    }
-
-    private async Task<bool> InstallAsync(string file, CancellationToken ct)
-    {
-        if (Credential != null)
-            return await Elevation.RunAsync(Credential, () => InstallCoreAsync(file, ct))
-                .ConfigureAwait(false);
-        return await InstallCoreAsync(file, ct).ConfigureAwait(false);
     }
 
     private static async Task<bool> InstallCoreAsync(string file, CancellationToken ct)

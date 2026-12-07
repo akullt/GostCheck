@@ -26,7 +26,9 @@ internal sealed class AboutTab : UserControl
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        // Текст о конфиденциальности стал точнее и длиннее — 84 px хватает
+        // на 4 строки мелкого шрифта с отступами.
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 84));
 
         root.Controls.Add(BuildHeader(), 0, 0);
         root.Controls.Add(BuildColumns(), 0, 1);
@@ -36,9 +38,10 @@ internal sealed class AboutTab : UserControl
             "версий разрешаются исключительно по согласованию с разработчиком (Кулачинским А. В.)",
             Theme.HighlightBackground), 0, 2);
         root.Controls.Add(BuildPrivacyBox(
-            "Конфиденциальность: программа не передаёт данные в сеть, удаляет при закрытии конфиденциальную " +
-            "информацию, которую предоставил пользователь, а файл отчёта (.txt) записывает на диск только " +
-            "после нажатия кнопки «Печать»",
+            "Конфиденциальность: отчёт и введённые пользователем данные не отправляются на сторонние серверы. " +
+            "Проверки 09–12 обращаются к узлу ДБО и серверам СОС/CRL, а действия настройки скачивают " +
+            "дистрибутивы с сайтов вендоров и API документации ДБО. Пароль прокси на диск не записывается; " +
+            "файл отчёта (.txt) сохраняется только после нажатия кнопки «Печать»",
             Theme.HighlightBackground), 0, 3);
 
         Controls.Add(root);
@@ -86,7 +89,7 @@ internal sealed class AboutTab : UserControl
             "по каналу TLS ГОСТ (порт 9443).\n\n" +
             "Выполняет 14 проверок и предлагает 8 действий по устранению несоответствий: браузер и " +
             "TLS/ГОСТ, КриптоПро CSP, драйверы/плагин/расширение Рутокен, сертификаты и CRL. " +
-            "Есть прокси, права администратора и текстовый отчёт.\n\n" +
+            "Есть прокси, повышение прав через UAC и текстовый отчёт.\n\n" +
             "Разработчик\n" +
             "Кулачинский Алексей Витальевич"), 0, 0);
 

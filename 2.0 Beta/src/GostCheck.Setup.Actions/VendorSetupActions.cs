@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Security.Cryptography.X509Certificates;
 using GostCheck.Diagnostics;
@@ -14,8 +15,8 @@ public sealed class InstallRutokenPluginAction : SetupActionBase
         "4B453385AC2C028A4786F2D47C34EF2699E14416";
 
     public InstallRutokenPluginAction(ActionDefinition definition, ActionJournal journal,
-        ProxySettings? proxy, AdminCredential? credential)
-        : base(definition.Name, definition.RelatedCheckNumber, journal, proxy, credential)
+        ProxySettings? proxy)
+        : base(definition.Name, definition.RelatedCheckNumber, journal, proxy)
     {
     }
 
@@ -45,10 +46,9 @@ public sealed class InstallRutokenPluginAction : SetupActionBase
             return ActionResult.Fail("Подпись или издатель установщика не совпадает: " + signature.Status);
 
         report("Подпись действительна. Установка...");
-        int code = Credential == null
-            ? await RunInstallerCoreAsync(file, ct).ConfigureAwait(false)
-            : await Elevation.RunAsync(Credential, () => RunInstallerCoreAsync(file, ct))
-                .ConfigureAwait(false);
+        int code = await RunInstallerCoreAsync(file, ct).ConfigureAwait(false);
+        if (code == Elevation.UserCancelled)
+            return ActionResult.Fail("Установка отменена в окне UAC. Подтвердите повышение прав и повторите действие.");
         return code == 0
             ? ActionResult.Ok("Рутокен Плагин установлен")
             : ActionResult.Fail("Установщик завершился с кодом " + code);
@@ -56,16 +56,31 @@ public sealed class InstallRutokenPluginAction : SetupActionBase
 
     private static async Task<int> RunInstallerCoreAsync(string file, CancellationToken ct)
     {
+        // Инсталлятор запускается с реальным повышением прав. Если процесс уже
+        // elevated, UAC не появится; иначе Windows покажет штатный запрос.
+        bool useRunAs = !Elevation.IsElevated;
         var psi = new ProcessStartInfo("msiexec.exe")
         {
-            UseShellExecute = false,
-            CreateNoWindow = true,
+            UseShellExecute = useRunAs,
+            CreateNoWindow = !useRunAs,
         };
+        if (useRunAs)
+            psi.Verb = "runas";
         psi.ArgumentList.Add("/i");
         psi.ArgumentList.Add(file);
         psi.ArgumentList.Add("/qn");
         psi.ArgumentList.Add("/norestart");
-        using var process = Process.Start(psi) ?? throw new InvalidOperationException("Не удалось запустить установщик");
+
+        Process? started;
+        try
+        {
+            started = Process.Start(psi);
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == Elevation.UserCancelled)
+        {
+            return Elevation.UserCancelled;
+        }
+        using var process = started ?? throw new InvalidOperationException("Не удалось запустить установщик");
         var wait = process.WaitForExitAsync(ct);
         var completed = await Task.WhenAny(wait, Task.Delay(TimeSpan.FromMinutes(3), ct)).ConfigureAwait(false);
         if (completed != wait)

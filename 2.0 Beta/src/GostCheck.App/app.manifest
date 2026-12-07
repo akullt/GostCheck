@@ -2,8 +2,9 @@
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
   <assemblyIdentity version="1.0.0.0" name="GostCheck.App" />
 
-  <!-- Приложение работает от имени обычного пользователя: права администратора
-       не запрашиваются, точечная имперсонация выполняется только по запросу. -->
+  <!-- Приложение работает от имени обычного пользователя и не запрашивает
+       повышение прав при старте. Отдельные установщики запускаются с Verb="runas",
+       и Windows показывает штатный запрос UAC. -->
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">

@@ -12,7 +12,9 @@ internal sealed class ConsentForm : ChromeForm
     public ConsentForm()
     {
         TitleText = "Разрешение на диагностику рабочего места";
-        ClientSize = new Size(470, 356);
+        // Текст о конфиденциальности стал точнее и длиннее: увеличиваем высоту
+        // окна и блок с текстом, чтобы строки не обрезались.
+        ClientSize = new Size(470, 396);
         ShowInTaskbar = false;
         MaximizeBox = false;
         MinimizeBox = false;
@@ -31,7 +33,7 @@ internal sealed class ConsentForm : ChromeForm
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 116f));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 104f));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 140f));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
         layout.Controls.Add(BuildPurposeText(), 0, 0);
@@ -101,12 +103,13 @@ internal sealed class ConsentForm : ChromeForm
 
         var box = CreateTextBlock();
         AppendBold(box, "Гарантия конфиденциальности: ");
-        AppendNormal(box, "утилита работает автономно, ");
+        AppendNormal(box, "утилита не использует телеметрию и ");
         AppendBold(box, "не передаёт");
         AppendNormal(box,
-            " результаты проверки на сторонние серверы, удаляет предоставленную пользователем " +
-            "конфиденциальную информацию при закрытии и записывает отчёт (.txt) на диск только " +
-            "по нажатию кнопки «Печать».");
+            " результаты проверки и введённые данные на сторонние серверы. Для диагностики выполняются " +
+            "запросы к узлу ДБО и серверам СОС/CRL, а действия настройки скачивают дистрибутивы с сайтов " +
+            "вендоров и API документации ДБО. Пароль прокси на диск не записывается; отчёт (.txt) " +
+            "сохраняется только по нажатию кнопки «Печать».");
         box.Dock = DockStyle.Fill;
 
         panel.Controls.Add(box);

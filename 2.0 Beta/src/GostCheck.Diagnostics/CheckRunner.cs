@@ -21,6 +21,15 @@ public sealed class CheckRunner
 
     public IReadOnlyList<ICheck> Checks => _checks;
 
+    /// <summary>Повторно выполняет одну проверку (например, после действия настройки).</summary>
+    public async Task<CheckResult> RunCheckAsync(int number, CancellationToken ct)
+    {
+        var check = _checks.FirstOrDefault(c => c.Number == number)
+            ?? throw new ArgumentOutOfRangeException(nameof(number), number,
+                "Проверка с таким номером не найдена");
+        return await RunOneAsync(check, ct).ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlyList<CheckResult>> RunAllAsync(CancellationToken ct)
     {
         var results = new CheckResult[_checks.Count];

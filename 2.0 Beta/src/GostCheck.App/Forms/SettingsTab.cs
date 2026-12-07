@@ -23,20 +23,18 @@ internal sealed class SettingsTab : UserControl
     private readonly Button _openReport;
     private readonly UiButton _close;
     private readonly Label _journalLabel;
-    private readonly CheckBox _useAdmin;
-    private readonly Label _loginLabel;
-    private readonly Label _passwordLabel;
-    private readonly TextBox _adminLogin;
-    private readonly TextBox _adminPassword;
+    private readonly Func<int, Task<CheckResult?>>? _rerunCheck;
     private CancellationTokenSource? _cts;
     private bool _busy;
 
     public SettingsTab(ActionJournal journal, ProxySettings proxy,
-        Func<IReadOnlyList<CheckResult>?> resultsProvider)
+        Func<IReadOnlyList<CheckResult>?> resultsProvider,
+        Func<int, Task<CheckResult?>>? rerunCheck = null)
     {
         _journal = journal;
         _proxy = proxy;
         _resultsProvider = resultsProvider;
+        _rerunCheck = rerunCheck;
         Dock = DockStyle.Fill;
         BackColor = Theme.CardBackground;
         AutoScroll = false;
@@ -83,51 +81,28 @@ internal sealed class SettingsTab : UserControl
             grid.Controls.Add(cell, i % 2, rows[i]);
         }
 
-        _useAdmin = new CheckBox
+        var adminNote = new Label
         {
-            Text = "Права администратора для установки",
+            Text = "Для установки КриптоПро CSP и драйверов Рутокен Windows запросит повышение прав (UAC). " +
+                   "Пароль администратора программе не передаётся.",
             Font = Theme.Small,
-            ForeColor = Theme.TextMain,
-            AutoSize = true,
-        };
-        _loginLabel = NewLabel("Логин");
-        _passwordLabel = NewLabel("Пароль");
-        _adminLogin = new TextBox { Font = Theme.Small };
-        _adminPassword = new TextBox { Font = Theme.Small, PasswordChar = '•', UseSystemPasswordChar = false };
-        var loginTip = new ToolTip();
-        loginTip.SetToolTip(_adminLogin, "Например: .\\Administrator");
-
-        var adminGrid = new TableLayoutPanel
-        {
+            ForeColor = Theme.TextMuted,
+            AutoSize = false,
             Dock = DockStyle.Fill,
-            ColumnCount = 5,
-            RowCount = 1,
-            BackColor = Color.Transparent,
-            Padding = new Padding(12, 2, 12, 2),
+            TextAlign = ContentAlignment.MiddleLeft,
+            Padding = new Padding(12, 0, 12, 0),
         };
-        adminGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40f));
-        adminGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 46));
-        adminGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 18f));
-        adminGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 56));
-        adminGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 24f));
-        adminGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-        adminGrid.Controls.Add(_useAdmin, 0, 0);
-        adminGrid.Controls.Add(_loginLabel, 1, 0);
-        adminGrid.Controls.Add(_adminLogin, 2, 0);
-        adminGrid.Controls.Add(_passwordLabel, 3, 0);
-        adminGrid.Controls.Add(_adminPassword, 4, 0);
-
         var adminPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 44,
+            Height = 30,
             BackColor = Theme.HighlightBackground,
         };
-        adminPanel.Controls.Add(adminGrid);
+        adminPanel.Controls.Add(adminNote);
 
         _status = new Label
         {
-            Text = "Выберите действие. После успеха связанная проверка повторится автоматически.",
+            Text = "Выберите действие. После успеха связанная проверка запустится повторно.",
             Font = Theme.Small,
             ForeColor = Theme.TextMuted,
             AutoSize = false,
@@ -209,10 +184,8 @@ internal sealed class SettingsTab : UserControl
         Controls.Add(resultGrid);
         Controls.Add(adminPanel);
 
-        _useAdmin.CheckedChanged += (_, _) => UpdateAdminFields();
         _cts = new CancellationTokenSource();
         _cancel.Click += (_, _) => { if (_busy) _cts?.Cancel(); };
-        UpdateAdminFields();
         RefreshAccents();
     }
 
@@ -291,27 +264,6 @@ internal sealed class SettingsTab : UserControl
         }
     }
 
-    public void ClearSecrets()
-    {
-        SecretCleaner.Zero(_adminLogin.Text);
-        SecretCleaner.Zero(_adminPassword.Text);
-        _useAdmin.Checked = false;
-        _adminLogin.Clear();
-        _adminPassword.Clear();
-        UpdateAdminFields();
-    }
-
-    private void UpdateAdminFields()
-    {
-        bool active = _useAdmin.Checked;
-        _loginLabel.Visible = active;
-        _passwordLabel.Visible = active;
-        _adminLogin.Visible = active;
-        _adminPassword.Visible = active;
-        _adminLogin.Enabled = active && !_busy;
-        _adminPassword.Enabled = active && !_busy;
-    }
-
     private async Task RunActionAsync(ActionDefinition definition)
     {
         if (_busy) return;
@@ -328,24 +280,48 @@ internal sealed class SettingsTab : UserControl
         _cts?.Dispose();
         _cts = new CancellationTokenSource();
         SetButtonsEnabled(false);
-        _useAdmin.Enabled = false;
-        UpdateAdminFields();
         _progress.Visible = true;
         _cancel.Enabled = true;
         _status.Text = "Выполняется: " + definition.Name;
         SetResult(string.Empty);
 
-        AdminCredential? credential = null;
-        if (_useAdmin.Checked && !string.IsNullOrWhiteSpace(_adminLogin.Text)
-            && !string.IsNullOrEmpty(_adminPassword.Text))
-            credential = new AdminCredential(".", _adminLogin.Text.Trim(), _adminPassword.Text);
-
         var progress = new Progress<string>(step => _status.Text = step);
         ActionResult result;
         try
         {
-            var action = SetupActionCatalog.Create(definition, _journal, _proxy, credential);
+            var action = SetupActionCatalog.Create(definition, _journal, _proxy);
             result = await action.ExecuteAsync(progress, _cts.Token).ConfigureAwait(true);
+
+            if (result.Success)
+            {
+                RefreshAccents();
+                SwitchToTestingRequested?.Invoke(this, EventArgs.Empty);
+
+                // Честно перезапускаем именно связанную проверку, а не только меняем текст.
+                // Кнопки остаются заблокированными до завершения повторного прогона.
+                if (_rerunCheck != null && definition.RelatedCheckNumber > 0)
+                {
+                    _status.Text = "Готово. Повторная проверка №" +
+                        definition.RelatedCheckNumber.ToString("00") + "…";
+                    try
+                    {
+                        CheckResult? rerun = await _rerunCheck(definition.RelatedCheckNumber);
+                        _status.Text = rerun == null
+                            ? "Готово. Запустите связанную проверку повторно на вкладке «Тестирование»."
+                            : "Готово. Проверка №" + definition.RelatedCheckNumber.ToString("00") +
+                              ": " + StatusText(rerun.Status) + ".";
+                    }
+                    catch (Exception ex)
+                    {
+                        _status.Text = "Действие выполнено, но повторная проверка не удалась: " +
+                            ex.Message;
+                    }
+                }
+                else
+                {
+                    _status.Text = "Готово. Запустите связанную проверку повторно на вкладке «Тестирование».";
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -353,26 +329,25 @@ internal sealed class SettingsTab : UserControl
         }
         finally
         {
-            credential?.Dispose();
             _busy = false;
             _progress.Visible = false;
             _cancel.Enabled = false;
-            _useAdmin.Enabled = true;
             SetButtonsEnabled(true);
-            UpdateAdminFields();
         }
 
-        _status.Text = result.Success
-            ? "Готово. Связанные проверки обновлены."
-            : "Ошибка выполнения действия";
         SetResult(result.Message);
         _journalLabel.Text = "Журнал: " + _journal.Entries.Count + " действий";
-        if (result.Success)
-        {
-            RefreshAccents();
-            SwitchToTestingRequested?.Invoke(this, EventArgs.Empty);
-        }
+        if (!result.Success)
+            _status.Text = "Ошибка выполнения действия";
     }
+
+    private static string StatusText(CheckStatus status) => status switch
+    {
+        CheckStatus.Success => "успешно",
+        CheckStatus.Fail => "ошибка",
+        CheckStatus.Skipped => "пропущена",
+        _ => "выполняется",
+    };
 
     private void SetResult(string text)
     {
