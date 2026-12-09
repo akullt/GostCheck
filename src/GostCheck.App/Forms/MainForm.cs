@@ -29,10 +29,8 @@ internal sealed class MainForm : ChromeForm
 
     private static readonly (string Text, string Url)[] FooterLinks =
     {
-        ("Вход в ДБО PSB Corporate", "https://corporate.psbank.ru/login/sign-in"),
-        ("Правила PSB Corporate", "https://corporate.psbank.ru/login/documentation?categoryId=3&subcategoryId=3"),
-        ("Инструкции по настройке", "https://corporate.psbank.ru/login/documentation?categoryId=2&subcategoryId=27"),
         ("Рутокен (проверка и адаптер)", "https://ra.rutoken.ru/devices"),
+        ("Сайт программы", "https://october-art.ru/"),
     };
 
     public MainForm() : base(showMinimizeButton: true, showMaximizeButton: true)
@@ -216,7 +214,7 @@ internal sealed class MainForm : ChromeForm
 
     private string? ChooseReportPath()
     {
-        string fileName = "PSB_TLS_GOST_Report_" + DateTime.Now.ToString("ddMMyyyy_HHmmss") + ".txt";
+        string fileName = "GostCheck_Report_" + DateTime.Now.ToString("ddMMyyyy_HHmmss") + ".txt";
         string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         string initialDirectory = Directory.Exists(documents)
             ? documents

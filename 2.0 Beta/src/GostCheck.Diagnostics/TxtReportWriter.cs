@@ -9,19 +9,16 @@ namespace GostCheck.Diagnostics
     {
         private static readonly string[] FooterLinks =
         {
-            "1) Вход в ДБО PSB Corporate: https://corporate.psbank.ru/login/sign-in",
-            "2) Правила PSB Corporate: https://corporate.psbank.ru/login/documentation?categoryId=3&subcategoryId=3",
-            "3) Инструкции по настройке: https://corporate.psbank.ru/login/documentation?categoryId=2&subcategoryId=27",
-            "4) Рутокен (проверка и адаптер): https://ra.rutoken.ru/devices"
+            "1) Рутокен (проверка и адаптер): https://ra.rutoken.ru/devices"
         };
 
-                public static string BuildReport(IReadOnlyList<ICheck> checks, IReadOnlyList<CheckResult> results)
+        public static string BuildReport(IReadOnlyList<ICheck> checks, IReadOnlyList<CheckResult> results)
         {
             var sb = new StringBuilder();
 
             sb.AppendLine("========================================");
             sb.AppendLine(" Тест и настройка шифрованного канала TLS ГОСТ (версия 2.0 beta)");
-            sb.AppendLine(" Отчёт самодиагностики АРМ (PSB Corporate)");
+            sb.AppendLine(" Отчёт самодиагностики АРМ");
             sb.AppendLine("========================================");
             sb.AppendLine("Дата проверки: " + DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"));
             sb.AppendLine("Компьютер: " + Environment.MachineName);
@@ -94,16 +91,23 @@ namespace GostCheck.Diagnostics
             }
             sb.AppendLine("----------------------------------------");
             sb.AppendLine("Разработчик: Кулачинский Алексей Витальевич");
-            sb.AppendLine("Заказчик: ПАО \"Банк ПСБ\"");
             sb.AppendLine("Лицензия: Freeware (бесплатное использование, изменения только по согласованию с разработчиком)");
 
             return sb.ToString();
         }
 
 
+        /// <summary>
+        /// Сохраняет отчёт в локальный каталог приложения (не в «Документы»,
+        /// чтобы файл не попадал в облачную синхронизацию) и возвращает
+        /// полный путь, который вызывающий код показывает пользователю.
+        /// </summary>
         public static string SaveToTemp(string content)
         {
-            string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "GostCheck", "Reports");
+            Directory.CreateDirectory(dir);
             string path = Path.Combine(dir,
                 "GostCheck_Report_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") +
                 "_" + Guid.NewGuid().ToString("N") + ".txt");

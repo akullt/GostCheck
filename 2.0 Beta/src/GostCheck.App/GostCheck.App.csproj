@@ -22,8 +22,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Логотип ПСБ из образца "Ярлык ПСБ.webp", встроен в сборку -->
-    <EmbeddedResource Include="Resources\PsbLogo.png" LogicalName="GostCheck.App.Resources.PsbLogo.png" />
+    <!-- Логотип программы, встроен в сборку -->
+    <EmbeddedResource Include="Resources\AppLogo.png" LogicalName="GostCheck.App.Resources.AppLogo.png" />
   </ItemGroup>
 
 </Project>

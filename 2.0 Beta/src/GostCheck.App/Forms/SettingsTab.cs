@@ -314,7 +314,7 @@ internal sealed class SettingsTab : UserControl
                     catch (Exception ex)
                     {
                         _status.Text = "Действие выполнено, но повторная проверка не удалась: " +
-                            ex.Message;
+                            ex.Message + ". Запустите проверку вручную на вкладке «Тестирование».";
                     }
                 }
                 else
@@ -325,7 +325,7 @@ internal sealed class SettingsTab : UserControl
         }
         catch (Exception ex)
         {
-            result = ActionResult.Fail("Ошибка: " + ex.Message);
+            result = ActionResult.Fail(FormatActionError(ex));
         }
         finally
         {
@@ -339,6 +339,18 @@ internal sealed class SettingsTab : UserControl
         _journalLabel.Text = "Журнал: " + _journal.Entries.Count + " действий";
         if (!result.Success)
             _status.Text = "Ошибка выполнения действия";
+    }
+
+    /// <summary>
+    /// Понятное описание сбоя: что случилось, что проверить и где смотреть
+    /// подробности. Голый ex.Message без подсказки бесполезен пользователю.
+    /// </summary>
+    private static string FormatActionError(Exception ex)
+    {
+        string code = ex.HResult != 0 ? $" (код 0x{ex.HResult:X8})" : string.Empty;
+        return "Ошибка: " + ex.Message + code + Environment.NewLine +
+               "Что сделать: проверьте подключение к интернету и настройки прокси, " +
+               "затем повторите действие. Подробности — в журнале: нажмите «Открыть отчёт».";
     }
 
     private static string StatusText(CheckStatus status) => status switch

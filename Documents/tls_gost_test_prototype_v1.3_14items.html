@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Тест шифрованного канала TLS ГОСТ — ПАО «Банк ПСБ»</title>
+<title>Тест шифрованного канала TLS ГОСТ — ДБО</title>
 <style>
   :root {
     --psb-indigo: #1A2B6D;
@@ -637,7 +637,7 @@
   <div class="win-window" id="mainWindow">
     <div class="win-titlebar">
       <div class="win-title-left">
-        <span class="psb-logo-mark">ПСБ</span>
+        <span class="psb-logo-mark">ДБО</span>
         <span>Тест шифрованного канала TLS ГОСТ</span>
       </div>
       <div class="win-controls">
@@ -710,7 +710,7 @@
       <div class="tab-pane" id="tab-about">
         <div class="about-box">
           <div class="about-header">
-            <h3>Тест шифрованного канала TLS ГОСТ (версия 1.0)</h3>
+            <h3>Тест шифрованного канала TLS ГОСТ (версия 1.1)</h3>
             <span style="font-size:11px; color:#5A657D; font-weight:600;">ОС: Windows 10 / 11 (x86/x64)</span>
           </div>
 
@@ -718,22 +718,20 @@
             <div class="about-block">
               <h4>Назначение и целевая аудитория</h4>
               <p>
-                Автономная портативная утилита для экспресс-диагностики рабочего места клиента перед работой в системе ДБО <strong>«PSB Corporate»</strong> по защищённому каналу TLS-ГОСТ (применяется исключительно на порту 9443). Предназначена для бухгалтеров, пользователей ДБО и системных администраторов.
+                Автономная портативная утилита для экспресс-диагностики рабочего места клиента перед работой в системе ДБО по защищённому каналу TLS-ГОСТ (применяется исключительно на порту 9443). Предназначена для бухгалтеров, пользователей ДБО и системных администраторов.
               </p>
-              <h4 style="margin-top:6px;">Разработчик и Заказчик</h4>
+              <h4 style="margin-top:6px;">Разработчик</h4>
               <p>
-                <strong>Автор (разработчик):</strong> Кулачинский Алексей Витальевич.<br />
-                <strong>Заказчик:</strong> ПАО «Банк ПСБ» (утилита разработана специально для клиентов Банка).
+                <strong>Автор (разработчик):</strong> Кулачинский Алексей Витальевич.
               </p>
             </div>
 
             <div class="about-block">
-              <h4>Контакты поддержки Банка и ДБО</h4>
+              <h4>Связь с разработчиком</h4>
               <p>
-                <strong>ПАО «Банк ПСБ»</strong> — Служба поддержки ДБО «PSB Corporate»:<br />
-                • 8 800 222 00 05 (бесплатно по РФ)<br />
-                • +7 (495) 777 40 59<br />
-                • E-mail: corporate@psbank.ru
+                <strong>Кулачинский Алексей Витальевич</strong><br />
+                • E-mail: tls@october-art.ru<br />
+                • Сайт: https://october-art.ru/
               </p>
             </div>
           </div>
@@ -754,8 +752,8 @@
         Для настройки рабочего места и устранения несоответствий ознакомьтесь с документацией и правилами по ссылкам:
       </div>
       <div class="footer-links">
-        <a href="https://corporate.psbank.ru/login/sign-in" target="_blank" rel="noopener">Вход в ДБО PSB Corporate</a>
-        <a href="https://corporate.psbank.ru/login/documentation?categoryId=3&subcategoryId=3" target="_blank" rel="noopener">Правила PSB Corporate</a>
+        <a href="https://corporate.psbank.ru/login/sign-in" target="_blank" rel="noopener">Вход в ДБО</a>
+        <a href="https://corporate.psbank.ru/login/documentation?categoryId=3&subcategoryId=3" target="_blank" rel="noopener">Правила ДБО</a>
         <a href="https://corporate.psbank.ru/login/documentation?categoryId=2&subcategoryId=27" target="_blank" rel="noopener">Инструкции по настройке</a>
         <a href="https://ra.rutoken.ru/devices" target="_blank" rel="noopener">Рутокен (проверка и адаптер)</a>
       </div>
@@ -765,12 +763,12 @@
   <div class="modal-overlay active" id="consentModal">
     <div class="modal-dialog">
       <div class="modal-head">
-        <span class="psb-logo-mark">ПСБ</span>
+        <span class="psb-logo-mark">ДБО</span>
         <span>Разрешение на диагностику рабочего места</span>
       </div>
       <div class="modal-body">
         <p>
-          Программа <strong>«Тест шифрованного канала TLS ГОСТ»</strong> выполнит проверку установленного криптографического ПО, расширения Рутокен, корневых сертификатов, ключевого носителя Рутокен и сетевого соединения TLS-ГОСТ (порт 9443) с узлом ПАО «Банк ПСБ».
+          Программа <strong>«Тест шифрованного канала TLS ГОСТ»</strong> выполнит проверку установленного криптографического ПО, расширения Рутокен, корневых сертификатов, ключевого носителя Рутокен и сетевого соединения TLS-ГОСТ (порт 9443) с узлом ДБО.
         </p>
         <div class="modal-highlight">
           <strong>Гарантия конфиденциальности:</strong> утилита работает автономно, <strong>не передаёт</strong> результаты проверки на сторонние серверы, удаляет предоставленную пользователем конфиденциальную информацию при закрытии и записывает отчёт (.txt) на диск только по нажатию кнопки «Печать».
@@ -815,7 +813,7 @@
   <div class="modal-overlay" id="notepadModal">
     <div class="notepad-window">
       <div class="notepad-title">
-        <span id="notepadFileTitle">📄 PSB_TLS_GOST_Report.txt — Блокнот</span>
+        <span id="notepadFileTitle">📄 GostCheck_Report.txt — Блокнот</span>
         <button class="win-ctrl-btn close" style="color:#1E293B;" onclick="closeNotepad()">✕</button>
       </div>
       <div class="notepad-menu">
@@ -847,7 +845,7 @@
     { id: 7,  code: "6.2", name: "Адаптер Рутокен Плагин: статус (включено)", type: "enabled" },
     { id: 8,  code: "6.3", name: "Адаптер Рутокен Плагин: версия не ниже 1.1.0.0", type: "soft" },
     { id: 9,  code: "7",   name: "Подключение ключа Рутокен ЭЦП 3.0 к USB", type: "usb" },
-    { id: 10, code: "8",   name: "Корневые сертификаты (Минцифры / Банк ПСБ)", type: "soft" },
+    { id: 10, code: "8",   name: "Корневые сертификаты (Минцифры / УЦ ДБО)", type: "soft" },
     { id: 11, code: "9",   name: "Доступность списков отзыва (СОС / CRL)", type: "net" },
     { id: 12, code: "10",  name: "Открытость порта 443 (corporate.psbank.ru)", type: "port" },
     { id: 13, code: "11",  name: "Открытость порта 9443 (corporate.psbank.ru)", type: "port" },
@@ -987,7 +985,7 @@
   function getReportFilename() {
     const dt = lastTimestamp || new Date();
     const pad = (n) => String(n).padStart(2, "0");
-    return `PSB_TLS_GOST_Report_${dt.getFullYear()}${pad(dt.getMonth()+1)}${pad(dt.getDate())}_${pad(dt.getHours())}${pad(dt.getMinutes())}${pad(dt.getSeconds())}.txt`;
+    return `GostCheck_Report_${dt.getFullYear()}${pad(dt.getMonth()+1)}${pad(dt.getDate())}_${pad(dt.getHours())}${pad(dt.getMinutes())}${pad(dt.getSeconds())}.txt`;
   }
 
   function formatReportText() {
@@ -998,10 +996,9 @@
 
     let lines = [
       "====================================================================",
-      "ОТЧЁТ ДИАГНОСТИКИ «ТЕСТ ШИФРОВАННОГО КАНАЛА TLS ГОСТ» (PSB CORPORATE)",
+      "ОТЧЁТ ДИАГНОСТИКИ «ТЕСТ ШИФРОВАННОГО КАНАЛА TLS ГОСТ» ",
       "====================================================================",
       `Дата и время проверки: ${dateStr}`,
-      "Заказчик: ПАО «Банк ПСБ»",
       "Разработчик: Кулачинский Алексей Витальевич (Лицензия: Freeware)",
       "Режим шифрования TLS-ГОСТ: применяется исключительно на порту 9443",
       "",
@@ -1027,8 +1024,8 @@
     lines.push("");
     lines.push("РЕКОМЕНДАЦИЯ:");
     lines.push("Для устранения несоответствий ознакомьтесь с документацией и правилами на сайте ДБО:");
-    lines.push("- Вход в ДБО PSB Corporate: https://corporate.psbank.ru/login/sign-in");
-    lines.push("- Правила PSB Corporate: https://corporate.psbank.ru/login/documentation?categoryId=3&subcategoryId=3");
+    lines.push("- Вход в ДБО: https://corporate.psbank.ru/login/sign-in");
+    lines.push("- Правила ДБО: https://corporate.psbank.ru/login/documentation?categoryId=3&subcategoryId=3");
     lines.push("- Инструкции по настройке: https://corporate.psbank.ru/login/documentation?categoryId=2&subcategoryId=27");
     lines.push("- Рутокен (проверка и адаптер): https://ra.rutoken.ru/devices");
     lines.push("====================================================================");

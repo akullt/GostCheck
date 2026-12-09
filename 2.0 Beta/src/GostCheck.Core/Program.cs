@@ -8,7 +8,7 @@ var runner = new CheckRunner(checks,
     new Progress<(int Number, CheckResult Result)>(r =>
         Console.WriteLine($"{r.Number:D2} {checks[r.Number - 1].DisplayName}: {r.Result.Status} - {r.Result.Message}")));
 
-Console.WriteLine("=== Запуск тестов АРМ (PSB Corporate) ===");
+Console.WriteLine("=== Запуск тестов АРМ ДБО ===");
 Console.WriteLine();
 
 var results = await runner.RunAllAsync(CancellationToken.None);

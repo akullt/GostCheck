@@ -9,7 +9,7 @@ namespace GostCheck.Diagnostics.Checks
     public sealed class Check08_RootCerts : ICheck
     {
         public int Number => 8;
-        public string DisplayName => "Корневые сертификаты (Минцифры / ПСБ)";
+        public string DisplayName => "Корневые сертификаты (Минцифры / банк)";
         public bool IsNetwork => false;
 
         // Резервный встроенный эталон из ТЗ: ищем по характерным фрагментам субъекта
@@ -94,7 +94,7 @@ namespace GostCheck.Diagnostics.Checks
             else
             {
                 status = CheckStatus.Fail;
-                message = "Корневые сертификаты Минцифры / ПСБ в доверенном хранилище не найдены";
+                message = "Корневые сертификаты Минцифры / банка в доверенном хранилище не найдены";
             }
 
             return Task.FromResult(new CheckResult(status, message, TimeSpan.Zero, details));

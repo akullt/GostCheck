@@ -16,7 +16,7 @@ public sealed class Check09_Crl : ICheck, IProxyAware
     /// <summary>Настройки прокси разделяются с остальными сетевыми проверками.</summary>
     public ProxySettings? Proxy { get; set; }
 
-    // Точные адреса СОС из инструкции PSB Corporate (раздел 4)
+    // Точные адреса СОС из инструкции по настройке (раздел 4)
     private static readonly (string Name, string[] Urls)[] Groups =
     {
         ("1-я группа (ЦБ РФ)", new[]

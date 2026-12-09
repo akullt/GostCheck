@@ -5,7 +5,7 @@ namespace GostCheck.App.Forms;
 
 /// <summary>
 /// Базовое окно в стиле прототипа: без системной рамки, с фирменной
-/// тёмно-синей полосой заголовка (логотип «ПСБ», название, кнопки управления)
+/// тёмно-синей полосой заголовка (логотип, название, кнопки управления)
 /// и тонкой рамкой по периметру. Содержимое размещается в <see cref="Content"/>.
 ///
 /// Окно поддерживает перемещение за полосу заголовка, изменение размера
@@ -84,7 +84,7 @@ internal class ChromeForm : Form
         if (showMaximizeButton)
             _titleBar.DoubleClick += (_, _) => ToggleMaximize();
 
-        // Логотип ПСБ из образца "Ярлык ПСБ.webp" (встроен в сборку).
+        // Логотип программы (встроен в сборку).
         var logo = new PictureBox
         {
             Location = new Point(12, 7),
@@ -308,7 +308,7 @@ internal class ChromeForm : Form
     private static Image? LoadLogoImage()
     {
         using var stream = typeof(ChromeForm).Assembly.GetManifestResourceStream(
-            "GostCheck.App.Resources.PsbLogo.png");
+            "GostCheck.App.Resources.AppLogo.png");
         if (stream == null) return null;
 
         var copy = new MemoryStream();

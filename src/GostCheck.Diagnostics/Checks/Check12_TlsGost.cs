@@ -90,7 +90,7 @@ public sealed class Check12_TlsGost : ICheck, IProxyAware
             }
             else if (isGost)
             {
-                // По решению заказчика любой ГОСТ-набор считается успехом,
+                // Любой ГОСТ-набор считается успехом,
                 // но в отчёте явно фиксируется, что набор не целевой.
                 status = CheckStatus.Success;
                 msg = $"Согласован альтернативный ГОСТ-шифронабор 0x{cipherInt:X4} " +

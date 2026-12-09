@@ -53,7 +53,7 @@ dotnet build "2.0 Beta\installer\GostCheck.Installer\GostCheck.Installer.wixproj
 
 - `Documents/План_разработки_2.0_beta.md`
 - `Documents/Уточнения_к_ТЗ_2.0_beta.md`
-- `Documents/Описание_утилиты_GostCheck_для_заказчика.md` и инструкции (из 1.0, требуют актуализации под 2.0)
+- `Documents/Описание_утилиты_GostCheck.md` и инструкции (из 1.0, требуют актуализации под 2.0)
 - `Documents/Протокол_испытаний.md`
 
 ## Ограничения beta
