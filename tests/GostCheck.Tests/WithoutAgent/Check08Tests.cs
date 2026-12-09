@@ -4,7 +4,8 @@ using Xunit;
 namespace GostCheck.Tests;
 
 /// <summary>
-/// Проверка 08 не должна засчитывать любой сертификат с «ПСБ» в субъекте.
+/// Проверка 08 не должна засчитывать произвольный сертификат по нечёткому
+/// совпадению названия.
 /// </summary>
 public class Check08Tests
 {
@@ -12,9 +13,9 @@ public class Check08Tests
     [InlineData("CN=ПСБ-Лизинг, O=ООО «ПСБ-Лизинг»", false)]
     [InlineData("CN=Банк ПСБ", true)]
     [InlineData("CN=Корневой Сертификат УЦ Банка", true)]
-    public void PsbFragments_DoNotMatchArbitraryPsbNames(string subject, bool expected)
+    public void BankRootFragments_DoNotMatchArbitraryNames(string subject, bool expected)
     {
-        Assert.Equal(expected, Check08_RootCerts.Matches(subject, Check08_RootCerts.PsbFragments));
+        Assert.Equal(expected, Check08_RootCerts.Matches(subject, Check08_RootCerts.BankRootFragments));
     }
 
     [Theory]

@@ -3,7 +3,16 @@
 В этом каталоге публикуется переносимый агент:
 
 - `GostCheck.Agent.exe` — один самораспаковывающийся файл, без установки;
-- `GostCheck.Agent.sha256` — контрольная сумма SHA-256.
+- `GostCheck.Agent.sha256` — контрольная сумма SHA-256;
+- `GostCheck.Agent.cer` — публичный самоподписанный сертификат подписи.
+
+Перед запуском сверьте SHA-256 с файлом `GostCheck.Agent.sha256`:
+
+```powershell
+Get-FileHash .\GostCheck.Agent.exe -Algorithm SHA256
+# или
+certutil -hashfile GostCheck.Agent.exe SHA256
+```
 
 Бинарные файлы не хранятся в Git. Сборка и публикация:
 

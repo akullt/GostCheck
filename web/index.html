@@ -590,7 +590,7 @@
     <img class="logo" src="assets/logo-tls-gost.png" alt="TLS ГОСТ" width="56" height="56">
     <div class="header-text">
       <h1>Тест шифрованного канала TLS ГОСТ</h1>
-      <p>GostCheck 1.1 · веб-диагностика АРМ ДБО «PSB Corporate» · 14 параметров</p>
+      <p>GostCheck 1.1 · веб-диагностика АРМ ДБО · 14 параметров</p>
     </div>
     <div class="header-badge">Без авторизации · без записи файлов</div>
   </div>
@@ -689,10 +689,16 @@
             Завершается кнопкой «Закрыть», закрытием консольного окна или через 30 минут простоя.
           </div>
           <div class="download-meta" id="agentHash" aria-live="polite"></div>
+          <p class="hint">
+            Проверка SHA-256: <code>Get-FileHash .\GostCheck.Agent.exe -Algorithm SHA256</code>
+            или <code>certutil -hashfile GostCheck.Agent.exe SHA256</code>. Сверьте результат
+            с суммой выше и файлом <code>GostCheck.Agent.sha256</code>.
+          </p>
         </div>
         <div class="download-links">
           <a class="btn btn-secondary" href="download/GostCheck.Agent.exe" download>Скачать GostCheck.Agent.exe</a>
-          <a class="btn btn-ghost btn-small" href="download/GostCheck.Agent.zip" download>Архив с сертификатом</a>
+          <a class="btn btn-ghost btn-small" href="download/GostCheck.Agent.cer" download>Сертификат подписи (.cer)</a>
+          <a class="btn btn-ghost btn-small" href="download/GostCheck.Agent.sha256" download>SHA-256 (.sha256)</a>
         </div>
       </div>
     </div>
@@ -786,7 +792,7 @@
         <span class="muted">GostCheck 1.1 · веб-разработка</span>
       </div>
       <p>
-        Одностраничный документ для диагностики рабочего места ДБО «PSB Corporate» по 14 параметрам.
+        Одностраничный документ для диагностики рабочего места ДБО по 14 параметрам.
         Авторизация не требуется, отчёт отображается на странице и не сохраняется в файлы.
         Полный прогон 14/14 выполняется локальным агентом, который пользователь запускает вручную.
       </p>

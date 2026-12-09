@@ -60,6 +60,18 @@ public class TxtReportWriterTests
     }
 
     [Fact]
+    public void BuildReport_DoesNotIncludeCustomerAttribution()
+    {
+        var checks = new ICheck[] { new FakeCheck(1) };
+        var report = TxtReportWriter.BuildReport(checks, new[] { Ok() });
+
+        Assert.DoesNotContain("Заказчик", report);
+        Assert.DoesNotContain("ПАО", report);
+        Assert.DoesNotContain("corporate@psbank.ru", report);
+        Assert.DoesNotContain("8 800 222 00 05", report);
+    }
+
+    [Fact]
     public void BuildReport_SuccessVerdictWhenAllChecksPass()
     {
         var checks = new ICheck[] { new FakeCheck(1), new FakeCheck(2) };

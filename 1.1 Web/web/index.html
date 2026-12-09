@@ -336,6 +336,7 @@
     word-break: break-all;
   }
   .download-meta code { font-size: 11px; color: #3d4d67; }
+  .hint { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; }
   .steps { margin: 12px 0 0; padding-left: 20px; color: var(--text); font-size: 12.5px; }
   .steps li { margin: 5px 0; }
   .note {
@@ -414,7 +415,7 @@
     <div class="logo" aria-hidden="true">G</div>
     <div class="header-text">
       <h1>Тест и настройка шифрованного канала TLS ГОСТ</h1>
-      <p>GostCheck 1.1 · веб-диагностика АРМ ДБО «PSB Corporate» · 14 параметров</p>
+      <p>GostCheck 1.1 · веб-диагностика АРМ ДБО · 14 параметров</p>
     </div>
     <div class="header-badge">Без авторизации · без записи файлов</div>
   </div>
@@ -498,6 +499,17 @@
             «Закрыть», закрытием консольного окна или через 30 минут простоя.
           </div>
           <div class="download-meta" id="agentHash" aria-live="polite"></div>
+          <p class="hint">
+            Проверка SHA-256: <code>Get-FileHash .\GostCheck.Agent.exe -Algorithm SHA256</code>
+            или <code>certutil -hashfile GostCheck.Agent.exe SHA256</code>. Сверьте результат
+            с суммой выше и файлом <code>download/GostCheck.Agent.sha256</code>.
+          </p>
+          <p class="hint">
+            Публичный сертификат подписи:
+            <a href="download/GostCheck.Agent.cer" download>GostCheck.Agent.cer</a> ·
+            контрольная сумма:
+            <a href="download/GostCheck.Agent.sha256" download>GostCheck.Agent.sha256</a>.
+          </p>
         </div>
         <a class="btn btn-secondary" href="download/GostCheck.Agent.exe" download>Скачать GostCheck.Agent.exe</a>
       </div>
@@ -543,7 +555,7 @@
         <span class="muted">GostCheck 1.1 · веб-разработка</span>
       </div>
       <p>
-        Одностраничный документ для диагностики рабочего места ДБО «PSB Corporate» по 14 параметрам.
+        Одностраничный документ для диагностики рабочего места ДБО по 14 параметрам.
         Авторизация не требуется, отчёт отображается на странице и не сохраняется в файлы.
         Полный прогон 14/14 выполняется локальным агентом, который пользователь запускает вручную.
       </p>
@@ -594,7 +606,7 @@
         </table>
       </div>
       <div class="note">
-        Поддержка: 8 800 222 00 05 · +7 (495) 777 40 59 · corporate@psbank.ru
+        Связь с разработчиком: tls@october-art.ru · https://october-art.ru/
       </div>
     </div>
   </section>

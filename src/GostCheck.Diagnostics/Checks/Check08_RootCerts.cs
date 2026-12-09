@@ -10,7 +10,7 @@ namespace GostCheck.Diagnostics.Checks
     public sealed class Check08_RootCerts : ICheck
     {
         public int Number => 8;
-        public string DisplayName => "Корневые сертификаты (Минцифры / ПСБ)";
+        public string DisplayName => "Корневые сертификаты (Минцифры / УЦ ДБО)";
         public bool IsNetwork => false;
 
         /// <summary>Корни Минцифры (ранее Минкомсвязь).</summary>
@@ -21,10 +21,10 @@ namespace GostCheck.Diagnostics.Checks
         };
 
         /// <summary>
-        /// Корень УЦ банка. Раньше здесь был фрагмент «ПСБ», из-за которого
-        /// подходил любой сертификат с «ПСБ» в субъекте (например, ПСБ-Лизинг).
+        /// Корень УЦ ДБО. Точные фрагменты названия нужны для сверки
+        /// с эталонным сертификатом; широкие совпадения не допускаются.
         /// </summary>
-        public static readonly string[] PsbFragments =
+        public static readonly string[] BankRootFragments =
         {
             "Корневой Сертификат УЦ Банка",
             "Банк ПСБ",
@@ -32,12 +32,12 @@ namespace GostCheck.Diagnostics.Checks
 
         /// <summary>Объединение для фильтра загружаемых сертификатов.</summary>
         public static readonly string[] ExpectedFragments =
-            MincifryFragments.Concat(PsbFragments).ToArray();
+            MincifryFragments.Concat(BankRootFragments).ToArray();
 
         public Task<CheckResult> ExecuteAsync(CancellationToken ct)
         {
             var mincifry = new List<string>();
-            var psb = new List<string>();
+            var bankRoots = new List<string>();
             var expired = new List<string>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             string? error = null;
@@ -61,8 +61,8 @@ namespace GostCheck.Diagnostics.Checks
                                 continue;
 
                             bool isMincifry = Matches(subject, MincifryFragments);
-                            bool isPsb = Matches(subject, PsbFragments);
-                            if (!isMincifry && !isPsb) continue;
+                            bool isBankRoot = Matches(subject, BankRootFragments);
+                            if (!isMincifry && !isBankRoot) continue;
 
                             // В корневом хранилище иногда оказываются листовые
                             // сертификаты. Доверенным корнем считаем только
@@ -76,7 +76,7 @@ namespace GostCheck.Diagnostics.Checks
                             }
 
                             if (isMincifry && !mincifry.Contains(subject)) mincifry.Add(subject);
-                            if (isPsb && !psb.Contains(subject)) psb.Add(subject);
+                            if (isBankRoot && !bankRoots.Contains(subject)) bankRoots.Add(subject);
                         }
                     }
                 }
@@ -89,27 +89,27 @@ namespace GostCheck.Diagnostics.Checks
 
             var details = new Dictionary<string, string>();
             if (mincifry.Count > 0) details["Найдено (Минцифры)"] = string.Join("; ", mincifry);
-            if (psb.Count > 0) details["Найдено (ПСБ)"] = string.Join("; ", psb);
+            if (bankRoots.Count > 0) details["Найдено (УЦ ДБО)"] = string.Join("; ", bankRoots);
             if (expired.Count > 0) details["Истёкшие"] = string.Join("; ", expired);
             if (error != null) details["Примечание"] = error;
 
             CheckStatus status;
             string message;
 
-            if (mincifry.Count > 0 && psb.Count > 0)
+            if (mincifry.Count > 0 && bankRoots.Count > 0)
             {
                 status = CheckStatus.Success;
-                message = "Найдены корневые сертификаты Минцифры и ПСБ";
+                message = "Найдены корневые сертификаты Минцифры и УЦ ДБО";
             }
             else if (mincifry.Count > 0)
             {
                 status = CheckStatus.Fail;
-                message = "Найден корневой сертификат Минцифры, но не найден корневой сертификат ПСБ";
+                message = "Найден корневой сертификат Минцифры, но не найден корневой сертификат УЦ ДБО";
             }
-            else if (psb.Count > 0)
+            else if (bankRoots.Count > 0)
             {
                 status = CheckStatus.Fail;
-                message = "Найден корневой сертификат ПСБ, но не найден корневой сертификат Минцифры";
+                message = "Найден корневой сертификат УЦ ДБО, но не найден корневой сертификат Минцифры";
             }
             else if (expired.Count > 0)
             {
@@ -119,7 +119,7 @@ namespace GostCheck.Diagnostics.Checks
             else
             {
                 status = CheckStatus.Fail;
-                message = "Корневые сертификаты Минцифры / ПСБ в доверенном хранилище не найдены";
+                message = "Корневые сертификаты Минцифры / УЦ ДБО в доверенном хранилище не найдены";
             }
 
             return Task.FromResult(new CheckResult(status, message, TimeSpan.Zero, details));

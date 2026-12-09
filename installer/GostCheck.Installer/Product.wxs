@@ -14,7 +14,8 @@
                   DowngradeErrorMessage="Установлена более новая версия GostCheck." />
 
     <!-- Framework-dependent сборка требует .NET 8 Desktop Runtime.
-         Проверяем установленный .NET host версии 8.x (x64 или x86). -->
+         Runtime может быть установлен для всего компьютера (HKLM) или только
+         для текущего пользователя (HKCU), поэтому проверяем оба профиля. -->
     <Property Id="DOTNET_HOST_X64">
       <RegistrySearch Id="SearchDotNetHostX64" Root="HKLM"
                       Key="SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedhost"
@@ -25,8 +26,18 @@
                       Key="SOFTWARE\dotnet\Setup\InstalledVersions\x86\sharedhost"
                       Name="Version" Bitness="always32" Type="raw" />
     </Property>
+    <Property Id="DOTNET_HOST_X64_USER">
+      <RegistrySearch Id="SearchDotNetHostX64User" Root="HKCU"
+                      Key="SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedhost"
+                      Name="Version" Type="raw" />
+    </Property>
+    <Property Id="DOTNET_HOST_X86_USER">
+      <RegistrySearch Id="SearchDotNetHostX86User" Root="HKCU"
+                      Key="SOFTWARE\dotnet\Setup\InstalledVersions\x86\sharedhost"
+                      Name="Version" Type="raw" />
+    </Property>
     <SetProperty Id="DOTNET8_PRESENT" Value="1" After="AppSearch"
-                 Condition="DOTNET_HOST_X64 &gt;&lt; &quot;8.&quot; OR DOTNET_HOST_X86 &gt;&lt; &quot;8.&quot;" />
+                 Condition="DOTNET_HOST_X64 &gt;&lt; &quot;8.&quot; OR DOTNET_HOST_X86 &gt;&lt; &quot;8.&quot; OR DOTNET_HOST_X64_USER &gt;&lt; &quot;8.&quot; OR DOTNET_HOST_X86_USER &gt;&lt; &quot;8.&quot;" />
     <Launch Condition="DOTNET8_PRESENT"
             Message="Для работы GostCheck требуется .NET 8 Desktop Runtime. Установите его: https://dotnet.microsoft.com/download/dotnet/8.0" />
 
@@ -54,8 +65,8 @@
   </Fragment>
 
   <Fragment>
-    <!-- Логотип ПСБ для ярлыков -->
-    <Icon Id="PsbLogoIcon" SourceFile="PsbLogo.ico" />
+    <!-- Значок программы для ярлыков -->
+    <Icon Id="GostCheckIcon" SourceFile="GostCheck.ico" />
 
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="UserProgramsFolder" Name="Programs">
@@ -69,7 +80,7 @@
           <Shortcut Id="StartMenuApp"
                     Name="Тест шифрованного канала TLS ГОСТ"
                     Target="[INSTALLFOLDER]GostCheck.App.exe"
-                    Icon="PsbLogoIcon" IconIndex="0"
+                    Icon="GostCheckIcon" IconIndex="0"
                     WorkingDirectory="INSTALLFOLDER" />
           <RegistryValue Root="HKCU" Key="Software\GostCheck" Name="StartMenuShortcut"
                          Type="integer" Value="1" KeyPath="yes" />
@@ -84,7 +95,7 @@
         <Shortcut Id="DesktopApp"
                   Name="Тест шифрованного канала TLS ГОСТ"
                   Target="[INSTALLFOLDER]GostCheck.App.exe"
-                  Icon="PsbLogoIcon" IconIndex="0"
+                  Icon="GostCheckIcon" IconIndex="0"
                   WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKCU" Key="Software\GostCheck" Name="DesktopShortcut"
                        Type="integer" Value="1" KeyPath="yes" />
