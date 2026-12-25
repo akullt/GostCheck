@@ -14,12 +14,12 @@ public class AgentOptionsTests
     {
         var origins = AgentOptions.DefaultOrigins();
 
-        Assert.Contains("https://october-art.ru", origins);
-        Assert.Contains("https://www.october-art.ru", origins);
-        Assert.Contains("http://october-art.local", origins);
-        Assert.Contains("https://october-art.local", origins);
-        Assert.Contains("http://www.october-art.local", origins);
-        Assert.Contains("https://www.october-art.local", origins);
+        Assert.Contains("https://tlsgostpsb.ru", origins);
+        Assert.Contains("https://www.tlsgostpsb.ru", origins);
+        Assert.Contains("http://tlsgostpsb.local", origins);
+        Assert.Contains("https://tlsgostpsb.local", origins);
+        Assert.Contains("http://www.tlsgostpsb.local", origins);
+        Assert.Contains("https://www.tlsgostpsb.local", origins);
         Assert.Contains("http://127.0.0.1", origins);
         Assert.Contains("http://localhost", origins);
 

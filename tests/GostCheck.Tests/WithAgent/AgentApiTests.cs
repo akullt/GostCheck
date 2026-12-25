@@ -244,8 +244,8 @@ public sealed class AgentApiTests : IClassFixture<AgentApiFixture>
 
 public sealed class AgentApiFixture : IAsyncLifetime
 {
-    public const string AllowedOrigin = "https://october-art.ru";
-    public const string LocalOrigin = "https://october-art.local";
+    public const string AllowedOrigin = "https://tlsgostpsb.ru";
+    public const string LocalOrigin = "https://tlsgostpsb.local";
     private AgentHost _host = null!;
 
     public HttpClient Client { get; private set; } = null!;
@@ -297,7 +297,7 @@ public sealed class AgentShutdownTests
             IdleTimeout = TimeSpan.Zero,
             AllowedOrigins = new HashSet<string>(StringComparer.Ordinal)
             {
-                "https://october-art.ru",
+                "https://tlsgostpsb.ru",
             },
         });
 
@@ -307,7 +307,7 @@ public sealed class AgentShutdownTests
         string token = statusDoc.RootElement.GetProperty("token").GetString()!;
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/shutdown");
-        request.Headers.TryAddWithoutValidation("Origin", "https://october-art.ru");
+        request.Headers.TryAddWithoutValidation("Origin", "https://tlsgostpsb.ru");
         request.Headers.TryAddWithoutValidation("X-Request-Token", token);
         request.Content = new StringContent("{}", Encoding.UTF8, "application/json");
         using var response = await client.SendAsync(request);

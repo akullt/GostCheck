@@ -83,4 +83,4 @@ msiexec /x GostCheck.Setup.msi
 - MSI проверяет наличие .NET 8 Desktop Runtime до установки, поэтому программа не будет
   «биться» из-за отсутствующей среды.
 
-**Связь с разработчиком:** tls@october-art.ru, https://october-art.ru/.
+**Связь с разработчиком:** tls@tlsgostpsb.ru, https://tlsgostpsb.ru/.

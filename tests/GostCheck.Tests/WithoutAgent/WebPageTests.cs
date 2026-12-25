@@ -138,7 +138,7 @@ public class WebPageTests
         Assert.Contains("не больше 5 МБ", html);
         Assert.Contains("Укажите почту или телефон", html);
 
-        Assert.Contains("tls@october-art.ru", php);
+        Assert.Contains("tls@tlsgostpsb.ru", php);
         Assert.Contains("FILTER_VALIDATE_EMAIL", php);
         Assert.Contains("application/pdf", php);
         Assert.Contains("FEEDBACK_MAX_FILE", php);

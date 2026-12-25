@@ -1,0 +1,5 @@
+# HostiMan: nginx терминирует TLS, Apache получает HTTPS=null и X-Forwarded-Proto.
+# Не использовать %{HTTPS} !=on: за nginx Apache видит HTTPS = null, получается цикл редиректов.
+RewriteEngine On
+RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]

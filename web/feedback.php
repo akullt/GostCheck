@@ -6,9 +6,19 @@ declare(strict_types=1);
  * Отправляет письмо на FEEDBACK_TO; файлы не сохраняются на диск.
  */
 
-const FEEDBACK_TO = 'tls@october-art.ru';
+const FEEDBACK_TO = 'tls@tlsgostpsb.ru';
 const FEEDBACK_MAX_FILE = 5 * 1024 * 1024;
 const FEEDBACK_MAX_POST = 8 * 1024 * 1024;
+
+// SMTP для отправки (HostiMan, тариф Free: mail() отключена на хостинге).
+// Логин/пароль ящика можно задать переменными окружения процесса; иначе
+// используются константы ниже (файл не публикуется как источник, доступ
+// к нему есть только у владельца домена).
+const SMTP_HOST = 'mail.tlsgostpsb.ru';
+const SMTP_PORT = 465;
+const SMTP_TIMEOUT = 20;
+const SMTP_USER = 'tls@tlsgostpsb.ru';
+const SMTP_PASS = '[removed]';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -60,10 +70,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 
 $allowedOrigins = [
-    'https://october-art.ru',
-    'https://www.october-art.ru',
-    'http://october-art.local',
-    'http://www.october-art.local',
+    'https://tlsgostpsb.ru',
+    'https://www.tlsgostpsb.ru',
+    'http://tlsgostpsb.local',
+    'http://www.tlsgostpsb.local',
 ];
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 if ($origin !== '' && !in_array($origin, $allowedOrigins, true)) {
@@ -194,13 +204,52 @@ if ($attachment !== null) {
 
 $body .= '--' . $boundary . "--\r\n";
 
-$sent = @mail(
-    FEEDBACK_TO,
-    $encodedSubject,
-    $body,
-    implode("\r\n", $headers),
-    '-f ' . FEEDBACK_TO
-);
+// Отправка через SMTPS (curl). Функция mail() на HostiMan отключена, поэтому
+// письмо уходит напрямую на mail.tlsgostpsb.ru:465 с авторизацией ящиком.
+// На боевом хостинге сертификат сервера SMTP самоподписанный — проверку
+// сертификата отключаем (CURLOPT_SSL_VERIFYPEER=false), иначе отправка не пройдёт.
+function smtp_send(string $to, string $subject, string $body, string $from): bool
+{
+    $user = getenv('GOSTCHECK_SMTP_USER');
+    $pass = getenv('GOSTCHECK_SMTP_PASS');
+    if ($user === false || $user === '') {
+        $user = SMTP_USER;
+    }
+    if ($pass === false || $pass === '') {
+        $pass = SMTP_PASS;
+    }
+    if ($user === '' || $pass === '') {
+        return false;
+    }
+
+    $ch = curl_init('smtps://' . SMTP_HOST . ':' . SMTP_PORT);
+    if ($ch === false) {
+        return false;
+    }
+    curl_setopt_array($ch, [
+        CURLOPT_TIMEOUT => SMTP_TIMEOUT,
+        CURLOPT_MAIL_FROM => '<' . $from . '>',
+        CURLOPT_MAIL_RCPT => [$to],
+        CURLOPT_UPLOAD => true,
+        CURLOPT_INFILESIZE => strlen($body),
+        CURLOPT_USERNAME => $user,
+        CURLOPT_PASSWORD => $pass,
+        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_SSL_VERIFYHOST => 0,
+        CURLOPT_READFUNCTION => static function ($ch, $fd, $length) use (&$body, &$offset): string {
+            $chunk = substr($body, $offset ?? 0, $length);
+            $offset = ($offset ?? 0) + strlen($chunk);
+            return $chunk;
+        },
+    ]);
+    $offset = 0;
+    $result = curl_exec($ch);
+    $ok = $result !== false && curl_errno($ch) === 0;
+    curl_close($ch);
+    return $ok;
+}
+
+$sent = smtp_send(FEEDBACK_TO, $encodedSubject, $body, FEEDBACK_TO);
 
 if (!$sent) {
     fail(500, 'Не удалось отправить сообщение. Попробуйте позже.');

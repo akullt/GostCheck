@@ -52,3 +52,6 @@ $RECYCLE.BIN/
 *.temp
 *.log
 *.bak
+
+# Секреты: письма хостинг-провайдера с паролями (FTP, панель)
+Documents/Хостинг hostiman.ru.pdf

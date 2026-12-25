@@ -88,8 +88,8 @@ internal sealed class AboutTab : UserControl
 
         columns.Controls.Add(BuildTextBlock(
             "Связь с разработчиком\n" +
-            "• E-mail: tls@october-art.ru\n" +
-            "• Сайт: https://october-art.ru/\n\n" +
+            "• E-mail: tls@tlsgostpsb.ru\n" +
+            "• Сайт: https://tlsgostpsb.ru/\n\n" +
             "Обновления программы и форма обратной связи публикуются на сайте."), 1, 0);
 
         return columns;

@@ -30,7 +30,7 @@ internal sealed class MainForm : ChromeForm
     private static readonly (string Text, string Url)[] FooterLinks =
     {
         ("Рутокен (проверка и адаптер)", "https://ra.rutoken.ru/devices"),
-        ("Сайт программы", "https://october-art.ru/"),
+        ("Сайт программы", "https://tlsgostpsb.ru/"),
     };
 
     public MainForm() : base(showMinimizeButton: true, showMaximizeButton: true)

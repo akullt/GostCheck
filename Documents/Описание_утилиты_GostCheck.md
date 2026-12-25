@@ -168,4 +168,4 @@ Framework-dependent single-file требует .NET 8 Desktop Runtime; MSI со�
 ## 6. Поддержка
 
 Связь с разработчиком:
-**tls@october-art.ru**, https://october-art.ru/.
+**tls@tlsgostpsb.ru**, https://tlsgostpsb.ru/.

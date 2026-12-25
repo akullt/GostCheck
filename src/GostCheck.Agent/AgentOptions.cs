@@ -23,13 +23,13 @@ public sealed class AgentOptions
 
     public static HashSet<string> DefaultOrigins() => new(StringComparer.Ordinal)
     {
-        "https://october-art.ru",
-        "https://www.october-art.ru",
+        "https://tlsgostpsb.ru",
+        "https://www.tlsgostpsb.ru",
         // Локальный сайт Open Server Panel доступен и по HTTP, и по HTTPS.
-        "http://october-art.local",
-        "http://www.october-art.local",
-        "https://october-art.local",
-        "https://www.october-art.local",
+        "http://tlsgostpsb.local",
+        "http://www.tlsgostpsb.local",
+        "https://tlsgostpsb.local",
+        "https://www.tlsgostpsb.local",
         // Запасные локальные адреса на случай, если домен .local заблокирован.
         "http://127.0.0.1",
         "https://127.0.0.1",
@@ -64,7 +64,7 @@ public sealed class AgentOptions
 
                 case "--origin":
                     if (++i >= args.Length || string.IsNullOrWhiteSpace(args[i]))
-                        throw new ArgumentException("--origin требует адрес источника, например https://october-art.ru");
+                        throw new ArgumentException("--origin требует адрес источника, например https://tlsgostpsb.ru");
                     origins.Add(args[i].TrimEnd('/'));
                     break;
 

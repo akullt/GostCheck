@@ -51,7 +51,7 @@ certutil -hashfile GostCheck.Agent.exe SHA256
 
 Скрипт собирает `src\GostCheck.Agent`, подписывает exe, копирует `index.html`,
 логотип и агент в локальный сайт Open Server Panel
-`C:\OSPanel\home\october-art.local` и формирует SHA-256.
+`C:\OSPanel\home\tlsgostpsb.local` и формирует SHA-256.
 
 Отдельная повторная подпись уже собранного файла:
 

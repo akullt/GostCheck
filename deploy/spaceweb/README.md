@@ -1,26 +1,35 @@
-# Публикация на SpaceWeb
+# SpaceWeb — старый хостинг (домен october-art.ru)
 
-Корень сайта: `public_html`.
-FTP-хост: `[removed-host]`, порт `21`, явный TLS, пассивный режим, UTF-8.
-Пароль хранится вне репозитория.
+С 25.12.2026 основной сайт переехал на HostiMan: `https://tlsgostpsb.ru`
+(см. `deploy/hostiman/README.md`).
 
-## Файлы
+## Текущее состояние
 
-1. `web/index.html` → `public_html/index.html`.
-2. `web/feedback.php` → `public_html/feedback.php` (форма обратной связи, письма на `tls@october-art.ru`).
-3. `web/download/GostCheck.Agent.exe` → `public_html/download/GostCheck.Agent.exe`.
-4. `web/download/GostCheck.Agent.sha256` → `public_html/download/GostCheck.Agent.sha256`.
-5. `web/download/GostCheck-2.0-beta-portable.exe` → `public_html/download/GostCheck-2.0-beta-portable.exe` (портативная версия 2.0 Beta).
-6. `web/download/GostCheck-2.0-beta-setup.msi` → `public_html/download/GostCheck-2.0-beta-setup.msi` (MSI 2.0 Beta).
-7. `deploy/spaceweb/.htaccess` → `public_html/.htaccess`.
+Все данные сайта GostCheck удалены с SpaceWeb и заменены временной заглушкой
+«Идут технические работы по открытию Ювелирной мастерской».
 
-## Проверка
+Правила заглушки:
 
-- `https://october-art.ru/` и `https://www.october-art.ru/` — `200`;
-- `http://october-art.ru/` — `301` на HTTPS;
-- SHA-256 скачанного exe совпадает с `GostCheck.Agent.sha256`;
-- обе ссылки вкладки «Настройка» отдают файлы 2.0 Beta с ожидаемыми размерами;
-- страница определяет локальный агент и выполняет 14 проверок.
+- данные о мастерской — из соседнего проекта October-ART (`D:\Proects\October-ART\atelier`);
+- раскрываются только название, общее описание и перечень услуг;
+- персональные данные (ФИО, телефоны, адреса, личные контакты, реквизиты) не публикуются.
 
-Не использовать в `.htaccess` условие `%{HTTPS} !=on`: Apache за nginx
-видит `HTTPS = null` даже для HTTPS-запроса, получается цикл редиректов.
+## Доступы
+
+- Корень сайта: `public_html`.
+- FTP-хост: `[removed-host]`, порт `21`, явный TLS, пассивный режим, UTF-8.
+- Пароль хранится вне репозитория.
+
+## Удалённые файлы
+
+`index.html`, `feedback.php`, `.htaccess`, `assets/`, `download/`
+(`GostCheck.Agent.exe`, `.sha256`, `.cer`, `GostCheck-2.0-beta-portable.exe`,
+`GostCheck-2.0-beta-setup.msi`).
+
+## Дальнейшие шаги
+
+1. Решить судьбу почты `tls@october-art.ru` (отключить или переслать на
+   `tls@tlsgostpsb.ru`).
+2. После подтверждения работы нового сайта — заменить заглушку на `301`-редирект
+   на `https://tlsgostpsb.ru/` или отключить хостинг SpaceWeb.
+3. Удалить `deploy/spaceweb/` из репозитория, если SpaceWeb будет отключён.
