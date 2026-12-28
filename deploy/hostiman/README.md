@@ -1,12 +1,11 @@
 # Публикация на HostiMan
 
 Домен: `tlsgostpsb.ru` (и `www.tlsgostpsb.ru`).
-Панель управления: https://my.hostiman.ru/cabinet/services/shared/282106
+Панель управления: см. в почтовом ящике владельца домена (доступы вне репозитория).
 Тариф: Free.
-FTP-хост: `[removed-host]`, порт `21`, логин `[removed]`, пассивный режим.
-Пароль хранится вне репозитория.
-Веб-почта: https://[removed-host]/roundcube/ (ящик `tls@tlsgostpsb.ru`).
-phpMyAdmin: https://[removed-host]/phpmyadmin.
+FTP-доступ: хост и логин — вне репозитория, пассивный режим.
+Веб-почта: Roundcube на хостинге (ящик `tls@tlsgostpsb.ru`).
+phpMyAdmin: на хостинге (доступ — в панели).
 
 ## Файлы
 

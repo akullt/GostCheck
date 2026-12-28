@@ -11,14 +11,11 @@ const FEEDBACK_MAX_FILE = 5 * 1024 * 1024;
 const FEEDBACK_MAX_POST = 8 * 1024 * 1024;
 
 // SMTP для отправки (HostiMan, тариф Free: mail() отключена на хостинге).
-// Логин/пароль ящика можно задать переменными окружения процесса; иначе
-// используются константы ниже (файл не публикуется как источник, доступ
-// к нему есть только у владельца домена).
+// Логин/пароль ящика задаются переменными окружения процесса
+// (GOSTCHECK_SMTP_USER / GOSTCHECK_SMTP_PASS); в репозитории секреты не хранятся.
 const SMTP_HOST = 'mail.tlsgostpsb.ru';
 const SMTP_PORT = 465;
 const SMTP_TIMEOUT = 20;
-const SMTP_USER = 'tls@tlsgostpsb.ru';
-const SMTP_PASS = '[removed]';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -213,10 +210,10 @@ function smtp_send(string $to, string $subject, string $body, string $from): boo
     $user = getenv('GOSTCHECK_SMTP_USER');
     $pass = getenv('GOSTCHECK_SMTP_PASS');
     if ($user === false || $user === '') {
-        $user = SMTP_USER;
+        $user = '';
     }
     if ($pass === false || $pass === '') {
-        $pass = SMTP_PASS;
+        $pass = '';
     }
     if ($user === '' || $pass === '') {
         return false;

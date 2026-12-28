@@ -13,13 +13,13 @@
 
 ## Исходные данные нового хостинга (из письма HostiMan)
 
-- Панель: https://my.hostiman.ru/cabinet/services/shared/282106
+- Панель: my.hostiman.ru (доступ — вне репозитория)
 - Тариф: Free, период оплаты: бесплатно
 - Домен: `tlsgostpsb.ru`, DNS: `ns1.hostiman.ru` … `ns4.hostiman.ru`
-- FTP: `[removed-host]`, порт `21`, логин `[removed]`, пароль — вне репозитория
+- FTP: хост, порт и логин — вне репозитория, пассивный режим
 - Корень сайта: `/www/tlsgostpsb.ru`
-- Веб-почта: https://[removed-host]/roundcube/
-- phpMyAdmin: https://[removed-host]/phpmyadmin
+- Веб-почта: Roundcube на хостинге (ящик `tls@tlsgostpsb.ru`)
+- phpMyAdmin: на хостинге (доступ — в панели)
 
 ## Этап 1. Подготовка нового хостинга — выполнено частично
 
@@ -46,7 +46,7 @@
 - [x] Тесты `AgentOptionsTests`, `AgentApiTests`, `WebPageTests` обновлены.
 - [x] `scripts/publish-web-agent.ps1` — `SiteRoot = C:\OSPanel\home\tlsgostpsb.local`.
 - [x] `deploy/hostiman/README.md` создан; `deploy/spaceweb/README.md` переписан под заглушку.
-- [x] `README.md`, `KODA.md`, `web/download/README.md`, документы `Documents/` обновлены.
+- [x] `README.md`, `web/download/README.md`, документы `Documents/` обновлены.
 - [x] Агент пересобран и подписан: SHA-256
       `51b755e6f32c7486def3cf70c0772491eeab6e91fce6867be8d2e7f13a51ec11`.
 - [x] `dotnet test GostCheck.sln -c Release` — 50/50 тестов прошли.
@@ -91,10 +91,12 @@
    «Не защищено»). Проверено: `openssl s_client` — Verify return code: 0 (ok),
    `curl https://tlsgostpsb.ru` — 200 без ошибок. TXT-записи `_acme-challenge`
    можно удалить.
-2. **Ящик `tls@tlsgostpsb.ru` создан** (пароль — в `web/feedback.php`).
+2. **Ящик `tls@tlsgostpsb.ru` создан** (пароль — вне репозитория, задаётся
+   переменными окружения на хостинге).
 3. **Отправка почты решена:** `mail()` на хостинге отключена, поэтому
    `feedback.php` переведён на SMTPS `mail.tlsgostpsb.ru:465` через curl
-   (логин/пароль ящика в скрипте). Отправка проверена: форма возвращает
+   (логин/пароль ящика — переменные окружения `GOSTCHECK_SMTP_USER/PASS`,
+   в репозитории не хранятся). Отправка проверена: форма возвращает
    `{"ok":true}`, письмо уходит на `tls@tlsgostpsb.ru`.
 4. **SPF** уже настроен: `v=spf1 ip4:81.90.180.170 ip4:81.90.182.129 a mx ~all`.
    Осталось при желании добавить DKIM/DMARC в панели.
